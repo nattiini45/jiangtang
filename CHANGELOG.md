@@ -29,6 +29,11 @@ with any operator action, or an explicit statement that none is required.
 - **Administration:** When the mail server rejects the sign-in, the delivery log now shows its reply with credentials and authentication payloads removed, so a wrong password or an app-password requirement can be told apart from a refusal.
 - **Tests:** The room-knowledge and round-check browser specs wait for the committed layout and page before asserting, so the browser gate no longer fails intermittently on unrelated changes.
 
+### Changed
+
+- **Operations:** Runtime dependencies moved to the current minor and patch releases: `better-auth` 1.7.28, `pg-boss` 12.40.0, `nodemailer` 10.6.1, `@sentry/node` 11.19.0, `lucide-react` 1.82.0, `motion` 14.14.0, `recharts` 3.11.1 and `ical-generator` 11.1.4, with the build and test toolchain to match. No configuration or schema change.
+- **Operations:** The release now checks THIRD_PARTY_NOTICES.md against the dependencies the image actually ships before it builds, instead of failing every pull request that moves one. Nothing an operator runs changes; the check is what keeps a redistributor's license list true.
+
 ### Upgrade notes
 
 - The normal update runs the five new migrations automatically before the app starts: the installation settings store, recurring event series, the mail delivery log, per-person e-mail preferences and task and ticket comments. Back up the database and uploads first, as always; a code rollback does not undo a migration. Each only adds tables, nullable columns, an array column with an empty default, a unique index and a foreign key, or a value to an existing enum; none rewrites or drops existing data, so the previous release keeps running against them.
