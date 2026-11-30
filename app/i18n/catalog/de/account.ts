@@ -15,6 +15,7 @@ export const accountDe = {
   "account.notificationEmail.BOOKING_CONFLICT": "Buchungskonflikte",
   "account.notificationEmail.TASK_DUE_SOON": "Bald fällige Aufgaben (Sammelmail)",
   "account.notificationEmail.WARRANTY_EXPIRING": "Ablaufende Garantien (Sammelmail)",
+  "account.notificationEmail.COMMENT_ADDED": "Neue Kommentare zu deiner Arbeit",
   "account.notificationEmail.save": "E-Mail-Einstellungen speichern",
   "account.notificationEmail.saving": "Wird gespeichert …",
   "account.notificationEmail.saved": "E-Mail-Einstellungen gespeichert.",

@@ -18,6 +18,7 @@ export const historyDe = {
   "history.action.PartTakenForDevice": "Teil für Gerät entnommen",
   "history.action.HomeLayoutUpdated": "Übersicht angepasst",
   "history.action.NotificationEmailPreferencesUpdated": "E-Mail-Benachrichtigungen angepasst",
+  "history.action.CommentAdded": "Kommentar hinzugefügt",
   "history.action.HomeRoundFinished": "Rundgang abgeschlossen",
   "history.entity.roomType": "Raumtyp",
   "history.action.RoomTypeReconciled": "Raumtyp aus der Bibliothek ergänzt",

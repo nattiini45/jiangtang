@@ -1,0 +1,143 @@
+import { Fragment } from "react";
+import { Form, useNavigation } from "react-router";
+import { Button } from "@ui-sdk/react/button";
+import { Textarea } from "@ui-sdk/react/textarea";
+import { buttonVariants } from "~/components/ui/button";
+import { fieldClassName } from "~/components/ui/input";
+import { COMMENT_MAX_LENGTH } from "~/domains/comments/comments.schema";
+import { formatDateTime } from "~/i18n/format";
+import { useLocale, useT } from "~/i18n/use-t";
+import { cn } from "~/lib/utils";
+
+export interface CommentView {
+  id: string;
+  body: string;
+  createdAt: Date | string;
+  author: { id: string; name: string; initials: string | null } | null;
+}
+
+const URL_PATTERN = /https?:\/\/[^\s<>"]+/g;
+
+/** Plain text with its line breaks; http(s) URLs become links, nothing else is interpreted. */
+export function CommentBody({ text }: { text: string }) {
+  const parts: React.ReactNode[] = [];
+  let last = 0;
+  for (const match of text.matchAll(URL_PATTERN)) {
+    // Sentence punctuation right after a URL belongs to the sentence.
+    const url = match[0].replace(/[.,;:!?)\]]+$/, "");
+    const start = match.index;
+    parts.push(text.slice(last, start));
+    parts.push(
+      <a
+        key={start}
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer nofollow"
+        className="text-primary break-all underline underline-offset-2"
+      >
+        {url}
+      </a>,
+    );
+    last = start + url.length;
+  }
+  parts.push(text.slice(last));
+  return (
+    <p className="text-sm break-words whitespace-pre-wrap">
+      {parts.map((part, i) => (
+        <Fragment key={i}>{part}</Fragment>
+      ))}
+    </p>
+  );
+}
+
+export function CommentThread({
+  comments,
+  error,
+  mobile = false,
+}: {
+  comments: CommentView[];
+  error?: string;
+  mobile?: boolean;
+}) {
+  const t = useT();
+  const locale = useLocale();
+  const navigation = useNavigation();
+  const sending = navigation.formData?.get("_action") === "comment";
+  return (
+    <section
+      aria-labelledby="comments-heading"
+      className={cn(
+        "bg-card shadow-surface-2 flex flex-col gap-3 rounded-lg",
+        mobile ? "p-3" : "p-4",
+      )}
+    >
+      <h2
+        id="comments-heading"
+        className={mobile ? "text-muted-foreground text-xs" : "text-base font-semibold"}
+      >
+        {t("comments.title")}
+      </h2>
+      {comments.length === 0 ? (
+        <p className="text-muted-foreground text-sm">{t("comments.empty")}</p>
+      ) : (
+        <ol className="flex flex-col gap-3">
+          {comments.map((comment) => (
+            <li key={comment.id} className="flex flex-col gap-1">
+              <p className="flex flex-wrap items-baseline gap-x-2 text-xs">
+                <span className="font-semibold">
+                  {comment.author?.name ?? t("comments.formerUser")}
+                </span>
+                <time
+                  className="text-muted-foreground nums"
+                  dateTime={new Date(comment.createdAt).toISOString()}
+                >
+                  {formatDateTime(locale, comment.createdAt)}
+                </time>
+              </p>
+              <CommentBody text={comment.body} />
+            </li>
+          ))}
+        </ol>
+      )}
+      <Form key={comments.length} method="post" preventScrollReset className="flex flex-col gap-2">
+        <input type="hidden" name="_action" value="comment" />
+        <label htmlFor="comment-body" className="sr-only">
+          {t("comments.label")}
+        </label>
+        <Textarea
+          id="comment-body"
+          name="body"
+          required
+          rows={mobile ? 3 : 2}
+          maxLength={COMMENT_MAX_LENGTH}
+          placeholder={t("comments.placeholder")}
+          enterKeyHint="send"
+          autoComplete="off"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? "comment-error" : undefined}
+          className={cn(
+            fieldClassName,
+            "field-sizing-content max-h-80 min-h-20 p-3",
+            mobile && "text-base",
+          )}
+        />
+        {error ? (
+          <p id="comment-error" role="alert" className="text-destructive text-sm">
+            {error}
+          </p>
+        ) : null}
+        <Button
+          type="submit"
+          disabled={sending}
+          className={cn(
+            buttonVariants({ variant: "secondary" }),
+            "self-start",
+            mobile && "min-h-11",
+          )}
+        >
+          {t(sending ? "comments.sending" : "comments.submit")}
+        </Button>
+      </Form>
+    </section>
+  );
+}
