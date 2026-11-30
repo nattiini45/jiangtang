@@ -184,7 +184,61 @@ if [ "${1:-}" = "--self-test" ]; then
   if [ -z "$c" ]; then
     echo "guards self-test FAILED: a lowercase drop was not detected"; exit 1
   fi
-  echo "guards: self-test OK (environment boundary, comment-quoted ignored, executable detected, mixed-case detected)"
+  # D) the notices check must pass on a matching pair and fail on drift, in both
+  #    directions: a wrong count and a package whose license is not explained.
+  mkdir -p "$tmp/notices/scripts"
+  cp scripts/notices.py "$tmp/notices/scripts/notices.py"
+  mkdir -p "$tmp/notices/node_modules/.pnpm/demo@1.0.0/node_modules/demo"
+  printf '%s\n' '{"name":"demo","version":"1.0.0","license":"MPL-2.0"}' \
+    > "$tmp/notices/node_modules/.pnpm/demo@1.0.0/node_modules/demo/package.json"
+  printf '%s\n' \
+    '## Direct runtime dependencies' \
+    '' \
+    '| License | Packages (resolved version) |' \
+    '| --- | --- |' \
+    '| MPL-2.0 | `demo` 1.0.0 |' \
+    '' \
+    '## Lockfile-resolved transitive licenses' \
+    '' \
+    'result is 1 entries' \
+    '' \
+    '| License | Entries |' \
+    '| --- | --- |' \
+    '| MPL-2.0 | 1 |' \
+    '' \
+    'Entries whose license carries obligations:' \
+    '' \
+    '| License | Entries | Comes from |' \
+    '| --- | --- | --- |' \
+    '| MPL-2.0 | `demo` 1.0.0 | A fixture |' \
+    '' \
+    'Packages whose installs are restricted to another platform.' \
+    '' \
+    '## Components shipped in the runtime image' > "$tmp/notices/THIRD_PARTY_NOTICES.md"
+  if ! (cd "$tmp/notices" && python3 scripts/notices.py >/dev/null 2>&1); then
+    echo "guards self-test FAILED: a matching notices document was reported as drift"; exit 1
+  fi
+  sed -i 's/result is 1 entries/result is 2 entries/' "$tmp/notices/THIRD_PARTY_NOTICES.md"
+  if (cd "$tmp/notices" && python3 scripts/notices.py >/dev/null 2>&1); then
+    echo "guards self-test FAILED: a wrong entry count was not reported"; exit 1
+  fi
+  printf '%s\n' '{"name":"demo","version":"1.0.0","license":"MPL-2.0"}' \
+    > "$tmp/notices/node_modules/.pnpm/demo@1.0.0/node_modules/demo/package.json"
+  sed -i 's/result is 2 entries/result is 1 entries/' "$tmp/notices/THIRD_PARTY_NOTICES.md"
+  sed -i 's/| MPL-2.0 | `demo` 1.0.0 | A fixture |/| MPL-2.0 | `demo` 2.0.0 | A fixture |/' \
+    "$tmp/notices/THIRD_PARTY_NOTICES.md"
+  if (cd "$tmp/notices" && python3 scripts/notices.py >/dev/null 2>&1); then
+    echo "guards self-test FAILED: a notice entry that does not match node_modules was not reported"; exit 1
+  fi
+  sed -i 's/| MPL-2.0 | `demo` 2.0.0 | A fixture |/| MPL-2.0 | `demo` 1.0.0 | A fixture |/' \
+    "$tmp/notices/THIRD_PARTY_NOTICES.md"
+  sed -i 's/| MPL-2.0 | `demo` 1.0.0 |$/| MPL-2.0 | `demo` 9.9.9 |/' "$tmp/notices/THIRD_PARTY_NOTICES.md"
+  if (cd "$tmp/notices" && python3 scripts/notices.py >/dev/null 2>&1); then
+    echo "guards self-test FAILED: a dependency table with a wrong version was not reported"; exit 1
+  fi
+  rm -rf "$tmp/notices"
+
+  echo "guards: self-test OK (environment boundary, comment-quoted ignored, executable detected, mixed-case detected, notices drift detected, dependency versions detected)"
   exit 0
 fi
 
@@ -192,6 +246,15 @@ hits=$(scan_for_during_drop prisma/migrations)
 if [ -n "$hits" ]; then
   echo "::error:: A committed migration drops the 'during' column. That column carries both no-double-booking EXCLUDE constraints (event_room_no_overlap, equipment_alloc_no_overlap); Postgres drops the constraint with it, silently. Delete the statement and keep the explanatory comment."
   echo "$hits"
+  fail=1
+fi
+
+# 5) THIRD_PARTY_NOTICES.md must describe what actually ships. The Dockerfile's
+#    runtime stage copies the full node_modules tree, so a dependency bump can add
+#    a license obligation (or remove one) without this document saying so. The
+#    check reads the installed tree, needs no network, and regenerates the tables
+#    it compares against; see the document's own "Keeping this section true".
+if ! python3 scripts/notices.py; then
   fail=1
 fi
 
