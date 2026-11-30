@@ -66,7 +66,7 @@ export async function action({ request, params }: Route.ActionArgs) {
         resolveLocale(request),
       );
       if (!comment.success) return { fieldErrors: comment.fieldErrors };
-      await addComment(actor, { ticketId: id }, comment.data.body);
+      await addComment(actor, { ticketId: id }, comment.data.comment);
       return redirect(`/m/tickets/${id}`);
     }
     const result = safeParse(
@@ -185,8 +185,8 @@ export default function MobileTicketDetail({ loaderData, actionData }: Route.Com
         mobile
         comments={loaderData.comments}
         error={
-          actionData?.fieldErrors && "body" in actionData.fieldErrors
-            ? actionData.fieldErrors.body?.[0]
+          actionData?.fieldErrors && "comment" in actionData.fieldErrors
+            ? actionData.fieldErrors.comment?.[0]
             : undefined
         }
       />

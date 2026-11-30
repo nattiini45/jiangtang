@@ -4,7 +4,7 @@ import { msgKey } from "~/i18n";
 export const COMMENT_MAX_LENGTH = 10_000;
 
 export const commentCreateSchema = z.object({
-  body: z
+  comment: z
     .string()
     .trim()
     .min(1, msgKey("comments.err.empty"))

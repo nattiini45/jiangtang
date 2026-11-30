@@ -55,7 +55,7 @@ export async function action({ request, params }: Route.ActionArgs) {
     if (intent === "comment") {
       const result = safeParse(commentCreateSchema, formDataToObject(form), locale);
       if (!result.success) return { ok: false, fieldErrors: result.fieldErrors };
-      await addComment(actor, { taskId: params.id }, result.data.body);
+      await addComment(actor, { taskId: params.id }, result.data.comment);
       return { ok: true };
     }
     if (intent === "set-status") {
@@ -191,7 +191,9 @@ export default function MobileTaskDetail({ loaderData, actionData }: Route.Compo
         mobile
         comments={loaderData.comments}
         error={
-          actionData && "fieldErrors" in actionData ? actionData.fieldErrors?.body?.[0] : undefined
+          actionData && "fieldErrors" in actionData
+            ? actionData.fieldErrors?.comment?.[0]
+            : undefined
         }
       />
     </div>

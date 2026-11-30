@@ -200,7 +200,7 @@ export async function action({ request, params }: Route.ActionArgs) {
         const result = safeParse(commentCreateSchema, formDataToObject(form), locale);
         if (!result.success)
           return { fieldErrors: result.fieldErrors, formErrors: result.formErrors };
-        await addComment(actor, { taskId: id }, result.data.body);
+        await addComment(actor, { taskId: id }, result.data.comment);
         return redirect(`/tasks/${id}`);
       }
       case "start-timer": {
@@ -499,7 +499,7 @@ export default function TaskDetail({ loaderData, actionData }: Route.ComponentPr
         </Form>
       </section>
 
-      <CommentThread comments={loaderData.comments} error={actionData?.fieldErrors?.body?.[0]} />
+      <CommentThread comments={loaderData.comments} error={actionData?.fieldErrors?.comment?.[0]} />
 
       {/* Per-entity history */}
       <section className="bg-card shadow-surface-2 rounded-lg">

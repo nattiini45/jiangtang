@@ -127,7 +127,7 @@ After the operation, the following data can still exist:
   operator can remove those with
   `DELETE FROM "Account" WHERE "userId" IN (SELECT id FROM "User" WHERE email LIKE 'erased-%@erased.local');`.
 - Other user references that are not part of the erasure path: project lead and creator,
-  task creator and assignees, note author, location/inventory/vendor creator, time-entry user and
+  task creator and assignees, comment author, note author, location/inventory/vendor creator, time-entry user and
   creator, and event service-window covering user. These point at the deactivated user id.
 - `ActivityLog` rows. The actor snapshot loses name and email, but the row, its action, its
   timestamps and its `data` object remain. The erasure does not rewrite arbitrary JSON detail in

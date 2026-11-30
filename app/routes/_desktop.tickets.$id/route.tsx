@@ -107,7 +107,7 @@ export async function action({ request, params }: Route.ActionArgs) {
     if (intent === "comment") {
       const result = safeParse(commentCreateSchema, formDataToObject(form), locale);
       if (!result.success) return { fieldErrors: result.fieldErrors };
-      await addComment(actor, { ticketId: id }, result.data.body);
+      await addComment(actor, { ticketId: id }, result.data.comment);
       return redirect(`/tickets/${id}`);
     }
     if (intent === "raise-task") {
@@ -360,7 +360,7 @@ export default function TicketDetail({ loaderData, actionData }: Route.Component
         />
       </Card>
 
-      <CommentThread comments={loaderData.comments} error={actionData?.fieldErrors?.body?.[0]} />
+      <CommentThread comments={loaderData.comments} error={actionData?.fieldErrors?.comment?.[0]} />
 
       {/* Per-entity history */}
       <Card>

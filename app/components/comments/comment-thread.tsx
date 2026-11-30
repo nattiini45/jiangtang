@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import { Form, useNavigation } from "react-router";
 import { Button } from "@ui-sdk/react/button";
 import { Textarea } from "@ui-sdk/react/textarea";
@@ -13,7 +13,7 @@ export interface CommentView {
   id: string;
   body: string;
   createdAt: Date | string;
-  author: { id: string; name: string; initials: string | null } | null;
+  author: { id: string; name: string } | null;
 }
 
 const URL_PATTERN = /https?:\/\/[^\s<>"]+/g;
@@ -63,6 +63,14 @@ export function CommentThread({
   const locale = useLocale();
   const navigation = useNavigation();
   const sending = navigation.formData?.get("_action") === "comment";
+  const form = useRef<HTMLFormElement>(null);
+  const wasSending = useRef(false);
+  // Clear only after this form's own submit succeeded; a live refetch from a colleague's
+  // comment must not wipe a half-written reply.
+  useEffect(() => {
+    if (wasSending.current && !sending && !error) form.current?.reset();
+    wasSending.current = sending;
+  }, [sending, error]);
   return (
     <section
       aria-labelledby="comments-heading"
@@ -99,14 +107,14 @@ export function CommentThread({
           ))}
         </ol>
       )}
-      <Form key={comments.length} method="post" preventScrollReset className="flex flex-col gap-2">
+      <Form ref={form} method="post" preventScrollReset className="flex flex-col gap-2">
         <input type="hidden" name="_action" value="comment" />
         <label htmlFor="comment-body" className="sr-only">
           {t("comments.label")}
         </label>
         <Textarea
           id="comment-body"
-          name="body"
+          name="comment"
           required
           rows={mobile ? 3 : 2}
           maxLength={COMMENT_MAX_LENGTH}
