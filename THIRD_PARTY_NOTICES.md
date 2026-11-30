@@ -61,14 +61,14 @@ registry under its own license.
 | License | Packages (resolved version) |
 | --- | --- |
 | Apache-2.0 | `@modelcontextprotocol/node` 2.1.2, `@modelcontextprotocol/server` 2.4.0, `@prisma/adapter-pg` 7.10.1, `@prisma/client` 7.10.1, `@ui-sdk/core` 0.1.0-beta.1, `@ui-sdk/react` 0.1.0-beta.1, `class-variance-authority` 0.7.1, `sharp` 0.35.5 |
-| ISC | `lucide-react` 1.72.0, `yaml` 2.9.1 |
-| MIT-0 | `nodemailer` 10.6.0 (no attribution required; the package ships its license text) |
+| ISC | `lucide-react` 1.82.0, `yaml` 2.9.1 |
+| MIT-0 | `nodemailer` 10.6.1 (no attribution required; the package ships its license text) |
 | OFL-1.1 | `@fontsource-variable/inter` 5.3.0 (the Inter typeface by Rasmus Andersson, self-hosted and bundled into the client build; the package ships the license text) |
-| MIT | `@date-fns/tz` 1.5.0, `@dnd-kit/core` 6.3.1, `@dnd-kit/sortable` 10.0.0, `@dnd-kit/utilities` 3.2.2, `@radix-ui/react-slot` 1.5.0, `@react-router/express` 7.18.2, `@react-router/fs-routes` 7.18.2, `@react-router/node` 7.18.2, `@sentry/node` 11.12.0, `@tanstack/react-table` 8.21.3, `@tanstack/react-virtual` 3.14.26, `better-auth` 1.7.22, `clsx` 2.1.1, `cross-env` 10.1.0, `express` 5.3.0, `ical-generator` 11.1.3, `motion` 14.13.0, `pg` 8.23.1, `pg-boss` 12.38.2, `pino` 9.14.0, `qrcode` 1.5.4, `react` 19.3.1, `react-dom` 19.3.1, `react-markdown` 10.1.0, `react-router` 7.18.2, `recharts` 3.10.1, `remark-gfm` 4.0.1, `tailwind-merge` 3.7.0, `tailwindcss` 4.3.5, `tsx` 4.23.15, `zod` 4.6.7 |
+| MIT | `@date-fns/tz` 1.5.0, `@dnd-kit/core` 6.3.1, `@dnd-kit/sortable` 10.0.0, `@dnd-kit/utilities` 3.2.2, `@radix-ui/react-slot` 1.5.0, `@react-router/express` 7.18.2, `@react-router/fs-routes` 7.18.2, `@react-router/node` 7.18.2, `@sentry/node` 11.19.0, `@tanstack/react-table` 8.21.3, `@tanstack/react-virtual` 3.14.28, `better-auth` 1.7.28, `clsx` 2.1.1, `cross-env` 10.1.0, `express` 5.3.0, `ical-generator` 11.1.4, `motion` 14.14.0, `pg` 8.23.1, `pg-boss` 12.40.0, `pino` 9.14.0, `qrcode` 1.5.4, `react` 19.3.1, `react-dom` 19.3.1, `react-markdown` 10.1.0, `react-router` 7.18.2, `recharts` 3.11.1, `remark-gfm` 4.0.1, `tailwind-merge` 3.7.1, `tailwindcss` 4.3.5, `tsx` 4.23.15, `zod` 4.6.7 |
 
 ### Feather icons inside lucide-react
 
-`lucide-react` 1.72.0 is licensed ISC, but its icon set includes portions derived from Feather, which
+`lucide-react` 1.82.0 is licensed ISC, but its icon set includes portions derived from Feather, which
 is MIT-licensed. The `LICENSE` file in the installed package lists those icons and gives the MIT
 terms for them. The copyright line below is the one that file gives for those icons (the upstream
 Feather project is https://github.com/feathericons/feather); the installed file cites the years
@@ -109,9 +109,9 @@ see "Components shipped in the runtime image" below.
 
 | License | Packages (resolved version) |
 | --- | --- |
-| Apache-2.0 | `@modelcontextprotocol/client` 2.4.0, `@playwright/test` 1.65.0, `prisma` 7.10.1, `typescript` 5.9.3 |
-| MIT | `@eslint/js` 10.0.1, `@react-router/dev` 7.18.2, `@tailwindcss/vite` 4.3.5, `@types/express` 5.0.6, `@types/node` 22.20.5, `@types/pg` 8.23.1, `@types/qrcode` 1.5.6, `@types/react` 19.3.0, `@types/react-dom` 19.3.0, `eslint` 9.39.4, `eslint-config-prettier` 10.1.8, `eslint-plugin-react-hooks` 6.1.1, `prettier` 3.10.1, `typescript-eslint` 8.72.2, `vite` 8.3.8, `vite-tsconfig-paths` 6.1.1, `vitest` 4.1.12 |
-| MPL-2.0 | `@axe-core/playwright` 4.14.0 |
+| Apache-2.0 | `@modelcontextprotocol/client` 2.4.0, `@playwright/test` 1.65.1, `prisma` 7.10.1, `typescript` 5.9.3 |
+| MIT | `@eslint/js` 10.0.1, `@react-router/dev` 7.18.2, `@tailwindcss/vite` 4.3.5, `@types/express` 5.0.6, `@types/node` 22.20.7, `@types/nodemailer` 8.0.2, `@types/pg` 8.23.1, `@types/qrcode` 1.5.6, `@types/react` 19.3.3, `@types/react-dom` 19.3.0, `eslint` 9.39.4, `eslint-config-prettier` 10.1.9, `eslint-plugin-react-hooks` 6.1.1, `prettier` 3.10.1, `typescript-eslint` 8.74.0, `vite` 8.4.0, `vite-tsconfig-paths` 6.1.1, `vitest` 4.1.12 |
+| MPL-2.0 | `@axe-core/playwright` 4.14.1 |
 
 ## Lockfile-resolved transitive licenses
 
@@ -128,17 +128,17 @@ pnpm install --frozen-lockfile
 python3 scripts/notices.py --print
 ```
 
-The result is 767 entries, the number of package/version pairs the install places for this
+The result is 776 entries, the number of package/version pairs the install places for this
 platform:
 
 | License | Entries |
 | --- | --- |
 | MIT | 624 |
+| ISC | 58 |
 | Apache-2.0 | 51 |
-| ISC | 50 |
 | BlueOak-1.0.0 | 9 |
+| BSD-3-Clause | 8 |
 | BSD-2-Clause | 7 |
-| BSD-3-Clause | 7 |
 | MPL-2.0 | 4 |
 | Unlicense | 3 |
 | 0BSD | 2 |
@@ -159,14 +159,14 @@ that need more than a license name:
 
 | License | Entries | Comes from |
 | --- | --- | --- |
-| MPL-2.0 | `@axe-core/playwright` 4.14.0, `axe-core` 4.14.0, `lightningcss` 1.33.0, `lightningcss-linux-x64-gnu` 1.33.0 | Test tooling and the CSS build; both are in the runtime image |
+| MPL-2.0 | `@axe-core/playwright` 4.14.1, `axe-core` 4.14.1, `lightningcss` 1.33.0, `lightningcss-linux-x64-gnu` 1.33.0 | Test tooling and the CSS build; both are in the runtime image |
 | LGPL-3.0-or-later | `@img/sharp-libvips-linux-x64` 1.3.4 | `sharp`, in the runtime image |
 | EPL-2.0 | `elkjs` 0.11.1 | `@prisma/studio-core` through the `prisma` dev dependency |
-| FSL-1.1-Apache-2.0 | `sentry` 0.49.0 | `@sentry/node` (a direct runtime dependency) |
+| FSL-1.1-Apache-2.0 | `sentry` 0.50.0 | `@sentry/node` (a direct runtime dependency) |
 | OFL-1.1 | `@fontsource-variable/inter` 5.3.0 | A direct runtime dependency; the font files are in the client build |
 | CC-BY-4.0 | `caniuse-lite` 1.0.30001820 | The React Router build toolchain, in the runtime image |
-| BlueOak-1.0.0 | `@isaacs/nonrecursive-glob-match` 1.0.3, 1.1.0; `glob` 14.0.6; `graceful-fs` 4.2.12; `lru-cache` 11.5.3; `minimatch` 11.0.4, 11.0.8; `minipass` 7.1.3; `path-scurry` 3.0.0. | Test and build tooling |
-| MIT-0 | `nodemailer` 10.6.0 | A direct runtime dependency; no attribution is required |
+| BlueOak-1.0.0 | `@isaacs/nonrecursive-glob-match` 1.0.3, 1.1.0; `glob` 14.0.6; `graceful-fs` 4.2.12; `lru-cache` 11.5.3; `minimatch` 11.0.4, 11.0.9; `minipass` 7.1.3; `path-scurry` 3.0.0. | Test and build tooling |
+| MIT-0 | `nodemailer` 10.6.1 | A direct runtime dependency; no attribution is required |
 | MIT and ISC | `@visx/vendor` 4.0.0-alpha.0 | `@prisma/studio-core` through the `prisma` dev dependency |
 | MIT AND ISC AND BSD-3-Clause | `victory-vendor` 37.4.1 | `recharts` |
 | (MIT OR CC0-1.0) | `type-fest` 5.10.0 | A build dependency; permissive under either alternative |
