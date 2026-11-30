@@ -61,14 +61,13 @@ registry under its own license.
 | License | Packages (resolved version) |
 | --- | --- |
 | Apache-2.0 | `@modelcontextprotocol/node` 2.1.2, `@modelcontextprotocol/server` 2.4.0, `@prisma/adapter-pg` 7.10.1, `@prisma/client` 7.10.1, `@ui-sdk/core` 0.1.0-beta.1, `@ui-sdk/react` 0.1.0-beta.1, `class-variance-authority` 0.7.1, `sharp` 0.35.5 |
-| ISC | `lucide-react` 1.72.0, `yaml` 2.9.1 |
-| MIT-0 | `nodemailer` 10.6.0 (no attribution required; the package ships its license text) |
+| ISC | `lucide-react` 1.66.0, `yaml` 2.9.1 |
 | OFL-1.1 | `@fontsource-variable/inter` 5.3.0 (the Inter typeface by Rasmus Andersson, self-hosted and bundled into the client build; the package ships the license text) |
-| MIT | `@date-fns/tz` 1.5.0, `@dnd-kit/core` 6.3.1, `@dnd-kit/sortable` 10.0.0, `@dnd-kit/utilities` 3.2.2, `@radix-ui/react-slot` 1.5.0, `@react-router/express` 7.18.2, `@react-router/fs-routes` 7.18.2, `@react-router/node` 7.18.2, `@sentry/node` 11.12.0, `@tanstack/react-table` 8.21.3, `@tanstack/react-virtual` 3.14.26, `better-auth` 1.7.22, `clsx` 2.1.1, `cross-env` 10.1.0, `express` 5.3.0, `ical-generator` 11.1.3, `motion` 14.13.0, `pg` 8.23.1, `pg-boss` 12.38.2, `pino` 9.14.0, `qrcode` 1.5.4, `react` 19.3.1, `react-dom` 19.3.1, `react-markdown` 10.1.0, `react-router` 7.18.2, `recharts` 3.10.1, `remark-gfm` 4.0.1, `tailwind-merge` 3.7.0, `tailwindcss` 4.3.5, `tsx` 4.23.15, `zod` 4.6.7 |
+| MIT | `@date-fns/tz` 1.5.0, `@dnd-kit/core` 6.3.1, `@dnd-kit/sortable` 10.0.0, `@dnd-kit/utilities` 3.2.2, `@radix-ui/react-slot` 1.5.0, `@react-router/express` 7.18.2, `@react-router/fs-routes` 7.18.2, `@react-router/node` 7.18.2, `@sentry/node` 11.10.0, `@tanstack/react-table` 8.21.3, `@tanstack/react-virtual` 3.14.24, `better-auth` 1.7.14, `clsx` 2.1.1, `cross-env` 10.1.0, `express` 5.3.0, `ical-generator` 11.1.3, `motion` 14.10.1, `pg` 8.23.1, `pino` 9.14.0, `qrcode` 1.5.4, `react` 19.3.1, `react-dom` 19.3.1, `react-markdown` 10.1.0, `react-router` 7.18.2, `recharts` 3.10.1, `remark-gfm` 4.0.1, `tailwind-merge` 3.7.0, `tailwindcss` 4.3.3, `tsx` 4.23.15, `zod` 4.6.7 |
 
 ### Feather icons inside lucide-react
 
-`lucide-react` 1.72.0 is licensed ISC, but its icon set includes portions derived from Feather, which
+`lucide-react` 1.66.0 is licensed ISC, but its icon set includes portions derived from Feather, which
 is MIT-licensed. The `LICENSE` file in the installed package lists those icons and gives the MIT
 terms for them. The copyright line below is the one that file gives for those icons (the upstream
 Feather project is https://github.com/feathericons/feather); the installed file cites the years
@@ -109,8 +108,8 @@ see "Components shipped in the runtime image" below.
 
 | License | Packages (resolved version) |
 | --- | --- |
-| Apache-2.0 | `@modelcontextprotocol/client` 2.4.0, `@playwright/test` 1.65.0, `prisma` 7.10.1, `typescript` 5.9.3 |
-| MIT | `@eslint/js` 10.0.1, `@react-router/dev` 7.18.2, `@tailwindcss/vite` 4.3.5, `@types/express` 5.0.6, `@types/node` 22.20.5, `@types/pg` 8.23.1, `@types/qrcode` 1.5.6, `@types/react` 19.3.0, `@types/react-dom` 19.3.0, `eslint` 9.39.4, `eslint-config-prettier` 10.1.8, `eslint-plugin-react-hooks` 6.1.1, `prettier` 3.10.1, `typescript-eslint` 8.72.2, `vite` 8.3.8, `vite-tsconfig-paths` 6.1.1, `vitest` 4.1.12 |
+| Apache-2.0 | `@modelcontextprotocol/client` 2.4.0, `@playwright/test` 1.64.1, `prisma` 7.10.1, `typescript` 5.9.3 |
+| MIT | `@eslint/js` 10.0.1, `@react-router/dev` 7.18.2, `@tailwindcss/vite` 4.3.3, `@types/express` 5.0.6, `@types/node` 22.20.0, `@types/pg` 8.23.1, `@types/qrcode` 1.5.6, `@types/react` 19.3.0, `@types/react-dom` 19.3.0, `eslint` 9.39.4, `eslint-config-prettier` 10.1.8, `eslint-plugin-react-hooks` 6.1.1, `prettier` 3.9.10, `typescript-eslint` 8.72.1, `vite` 8.3.5, `vite-tsconfig-paths` 6.1.1, `vitest` 4.1.12 |
 | MPL-2.0 | `@axe-core/playwright` 4.14.0 |
 
 ## Lockfile-resolved transitive licenses
