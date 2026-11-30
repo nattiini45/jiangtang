@@ -15,6 +15,7 @@ with any operator action, or an explicit statement that none is required.
 - **Account:** Administrators receive a notice when an administrator is added or reactivated, or when someone's two-factor sign-in is reset in the app.
 - **Account:** Each person can switch assignment, booking-conflict, due-task and warranty e-mails off individually under **My account → Email notifications**; the in-app inbox is unaffected.
 - **Notifications:** Task assignments and booking conflicts can arrive by e-mail at once, and due tasks and expiring warranties as one digest each per person, each entry linking straight to the record.
+- **Tasks and tickets:** People can discuss a task or a ticket in a thread on its detail page, on the desktop and on the phone, with links live and line breaks kept; a new comment notifies the assignees, or a ticket's assignees and reporter, but never its author.
 - **Events:** Book a daily, weekly (with an interval and chosen weekdays) or monthly room series from the desktop event form, ending on a date or after a number of dates, with the dates the database could not book and the reason for each.
 - **Events:** Change or cancel one occurrence or that date and all following ones; single-date edits keep their own bookings, and earlier exceptions stay untouched.
 - **Events:** MCP clients can create and change recurring series with room and equipment reservations, receiving the same per-date conflict results.
@@ -30,12 +31,12 @@ with any operator action, or an explicit statement that none is required.
 
 ### Upgrade notes
 
-- The normal update runs the four new migrations automatically before the app starts: the installation settings store, recurring event series, the mail delivery log and per-person e-mail preferences. Back up the database and uploads first, as always; a code rollback does not undo a migration. Each only adds tables or a column with a default, so the previous release keeps running against them.
+- The normal update runs the five new migrations automatically before the app starts: the installation settings store, recurring event series, the mail delivery log, per-person e-mail preferences and task and ticket comments. Back up the database and uploads first, as always; a code rollback does not undo a migration. Each only adds tables or a column with a default, so the previous release keeps running against them.
 - No new required environment variable. One new optional one: `SETTINGS_ENCRYPTION_KEY` (64 hex characters, `openssl rand -hex 32`) encrypts saved installation credentials. When it is unset, the key is derived from `BETTER_AUTH_SECRET`, so changing that secret makes stored credentials unreadable; set a dedicated key and keep it with your backups.
 - On an externally managed PostgreSQL, let the application role create and manage its `pgboss` schema so the job queue can start. The bundled database already grants this. If the queue cannot start, the app still runs and the retention cleanup keeps its own timer.
 - E-mail stays off until an administrator saves and enables an SMTP connection. Use STARTTLS (usually port 587) or direct TLS (usually port 465) with a relay certificate the app trusts, then send a test and read the delivery log. An acceptance reply means the relay took the message, not that it reached an inbox. Completed log entries are kept for 30 days, except the latest successful test for the configuration in use.
 - Emailed invitations, address verification and password recovery appear only when `BETTER_AUTH_URL` is the public origin people use and a test message has been accepted. Manual invitation links and admin or operator password resets keep working without e-mail.
-- The four notification e-mails start switched on for active accounts with verified addresses and are sent only while e-mail delivery is enabled. Each person can turn them off under **My account → Email notifications**.
+- The five notification e-mails — assignment, booking conflict, due tasks, expiring warranties and new comments — start switched on for active accounts with verified addresses and are sent only while e-mail delivery is enabled. Each person can turn them off under **My account → Email notifications**.
 - MCP gains `create_event_series` and `change_event_series`; no existing tool changes shape. A series materializes dates up to 366 days ahead and the app extends the window on its own.
 
 ## [0.2.0] - 2026-11-15
