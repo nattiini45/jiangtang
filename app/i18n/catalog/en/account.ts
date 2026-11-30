@@ -16,6 +16,7 @@ export const accountEn = {
   "account.notificationEmail.BOOKING_CONFLICT": "Booking conflicts",
   "account.notificationEmail.TASK_DUE_SOON": "Tasks due soon (digest)",
   "account.notificationEmail.WARRANTY_EXPIRING": "Expiring warranties (digest)",
+  "account.notificationEmail.COMMENT_ADDED": "New comments on your work",
   "account.notificationEmail.save": "Save email preferences",
   "account.notificationEmail.saving": "Saving…",
   "account.notificationEmail.saved": "Email preferences saved.",

@@ -96,9 +96,10 @@ visitor can switch with the language control. Times are stored as UTC and displa
 
 ## Notifications
 
-- An in-app inbox for four kinds of notification: assigned to a task, task due soon, booking
-  conflict, and warranty about to expire. The unread count updates live over the realtime channel.
-- Notifications stay in the app. Jiangtang does not send e-mail.
+- An in-app inbox for five kinds of notification: assigned to a task, task due soon, booking
+  conflict, warranty about to expire, and a new comment on a task or ticket you work on. The unread count updates live over the realtime channel.
+- Each kind can also be sent by e-mail when SMTP is configured; every user can switch each kind
+  off on the account page.
 
 ## Phone app
 

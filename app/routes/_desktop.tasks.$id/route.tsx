@@ -35,6 +35,10 @@ import { listProjectOptions } from "~/domains/projects/projects.queries.server";
 import { listLocationOptions } from "~/domains/locations/locations.queries.server";
 import { listUsers } from "~/domains/auth/users.queries.server";
 import { listEntityHistory } from "~/domains/tickets/tickets.history.server";
+import { listComments } from "~/domains/comments/comments.queries.server";
+import { addComment } from "~/domains/comments/comments.mutations.server";
+import { commentCreateSchema } from "~/domains/comments/comments.schema";
+import { CommentThread } from "~/components/comments/comment-thread";
 import { ZodForm } from "~/components/forms";
 import { TaskFormFields } from "~/components/tasks/task-form-fields";
 import { TaskFormErrors } from "~/components/tasks/task-form-errors";
@@ -91,8 +95,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const locale = resolveLocale(request);
   const task = await getTask(params.id);
   if (!task) throw toErrorResponse(new NotFoundError(t(locale, "err.task.notFound")));
-  const [users, projects, parents, locations, openTasks, history, runningTimer] = await Promise.all(
-    [
+  const [users, projects, parents, locations, openTasks, history, runningTimer, comments] =
+    await Promise.all([
       listUsers(),
       listProjectOptions(),
       listOpenTaskOptions(params.id),
@@ -100,8 +104,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       listOpenTaskOptions(params.id),
       listEntityHistory("task", params.id),
       getRunningEntry(actor),
-    ],
-  );
+      listComments({ taskId: params.id }),
+    ]);
   // Merge this task's (possibly deactivated) assignees into the picker so an
   // edit never silently drops them — the ticket detail page's convention.
   const byId = new Map(
@@ -122,6 +126,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     blockerOptions: openTasks.map((t) => ({ id: t.id, title: t.title })),
     history,
     runningTimer,
+    comments,
   };
 }
 
@@ -189,6 +194,13 @@ export async function action({ request, params }: Route.ActionArgs) {
           return { fieldErrors: result.fieldErrors, formErrors: result.formErrors };
         await setTaskStatus(actor, id, result.data.status);
         await touched(id);
+        return redirect(`/tasks/${id}`);
+      }
+      case "comment": {
+        const result = safeParse(commentCreateSchema, formDataToObject(form), locale);
+        if (!result.success)
+          return { fieldErrors: result.fieldErrors, formErrors: result.formErrors };
+        await addComment(actor, { taskId: id }, result.data.comment);
         return redirect(`/tasks/${id}`);
       }
       case "start-timer": {
@@ -486,6 +498,8 @@ export default function TaskDetail({ loaderData, actionData }: Route.ComponentPr
           </Button>
         </Form>
       </section>
+
+      <CommentThread comments={loaderData.comments} error={actionData?.fieldErrors?.comment?.[0]} />
 
       {/* Per-entity history */}
       <section className="bg-card shadow-surface-2 rounded-lg">
