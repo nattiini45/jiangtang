@@ -62,6 +62,7 @@ registry under its own license.
 | --- | --- |
 | Apache-2.0 | `@modelcontextprotocol/node` 2.1.2, `@modelcontextprotocol/server` 2.4.0, `@prisma/adapter-pg` 7.10.1, `@prisma/client` 7.10.1, `@ui-sdk/core` 0.1.0-beta.1, `@ui-sdk/react` 0.1.0-beta.1, `class-variance-authority` 0.7.1, `sharp` 0.35.5 |
 | ISC | `lucide-react` 1.72.0, `yaml` 2.9.1 |
+| MIT-0 | `nodemailer` 10.6.0 (no attribution required; the package ships its license text) |
 | OFL-1.1 | `@fontsource-variable/inter` 5.3.0 (the Inter typeface by Rasmus Andersson, self-hosted and bundled into the client build; the package ships the license text) |
 | MIT | `@date-fns/tz` 1.5.0, `@dnd-kit/core` 6.3.1, `@dnd-kit/sortable` 10.0.0, `@dnd-kit/utilities` 3.2.2, `@radix-ui/react-slot` 1.5.0, `@react-router/express` 7.18.2, `@react-router/fs-routes` 7.18.2, `@react-router/node` 7.18.2, `@sentry/node` 11.12.0, `@tanstack/react-table` 8.21.3, `@tanstack/react-virtual` 3.14.26, `better-auth` 1.7.22, `clsx` 2.1.1, `cross-env` 10.1.0, `express` 5.3.0, `ical-generator` 11.1.3, `motion` 14.13.0, `pg` 8.23.1, `pg-boss` 12.38.2, `pino` 9.14.0, `qrcode` 1.5.4, `react` 19.3.1, `react-dom` 19.3.1, `react-markdown` 10.1.0, `react-router` 7.18.2, `recharts` 3.10.1, `remark-gfm` 4.0.1, `tailwind-merge` 3.7.0, `tailwindcss` 4.3.5, `tsx` 4.23.15, `zod` 4.6.7 |
 
@@ -110,7 +111,6 @@ see "Components shipped in the runtime image" below.
 | --- | --- |
 | Apache-2.0 | `@modelcontextprotocol/client` 2.4.0, `@playwright/test` 1.65.0, `prisma` 7.10.1, `typescript` 5.9.3 |
 | MIT | `@eslint/js` 10.0.1, `@react-router/dev` 7.18.2, `@tailwindcss/vite` 4.3.5, `@types/express` 5.0.6, `@types/node` 22.20.5, `@types/pg` 8.23.1, `@types/qrcode` 1.5.6, `@types/react` 19.3.0, `@types/react-dom` 19.3.0, `eslint` 9.39.4, `eslint-config-prettier` 10.1.8, `eslint-plugin-react-hooks` 6.1.1, `prettier` 3.10.1, `typescript-eslint` 8.72.2, `vite` 8.3.8, `vite-tsconfig-paths` 6.1.1, `vitest` 4.1.12 |
-| MIT-0 | `nodemailer` 10.6.0 (no attribution required; the package ships its license text) |
 | MPL-2.0 | `@axe-core/playwright` 4.14.0 |
 
 ## Lockfile-resolved transitive licenses
@@ -118,16 +118,18 @@ see "Components shipped in the runtime image" below.
 The counts cover the whole dependency tree, direct dependencies included, for one reproducible
 install: Linux x64 (`node:22-bookworm-slim`, glibc, amd64), pnpm 10.26.2 (the `packageManager`
 field), and the full tree rather than `--prod`, because the Dockerfile's build stage runs
-`pnpm install --frozen-lockfile` and its runtime stage copies that whole `node_modules`. Run it from
-a scratch folder that holds only copies of `package.json`, `pnpm-lock.yaml` and the `patches/` folder
-(the lockfile records a patch for `@react-router/fs-routes`, so a frozen install needs it):
+`pnpm install --frozen-lockfile` and its runtime stage copies that whole `node_modules`.
+
+`scripts/notices.py` reads those packages out of `node_modules` and prints the tables below, so the
+numbers are generated rather than counted by hand. Run it after a frozen install:
 
 ```sh
-docker run --rm -v "<scratch-dir>:/w" -w /w node:22-bookworm-slim sh -c "corepack enable && corepack prepare pnpm@10.26.2 --activate && pnpm install --frozen-lockfile >/tmp/install.log 2>&1 && pnpm licenses list --json > /w/licenses-linux-x64.json"
+pnpm install --frozen-lockfile
+python3 scripts/notices.py --print
 ```
 
-The export lists each package with its versions; the table counts package and version pairs. The
-result is 767 entries, the number of package/version pairs pnpm installs for this platform:
+The result is 767 entries, the number of package/version pairs the install places for this
+platform:
 
 | License | Entries |
 | --- | --- |
@@ -180,15 +182,15 @@ other than the glibc x64 one, every `lightningcss-*` platform package except
 `lightningcss-linux-x64-gnu`, and `@img/sharp-win32-*`) are not installed by this run and are not
 counted.
 
-The complete machine-readable inventory can be regenerated with the command above. The export does
-not vendor `node_modules`; each dependency's license file is authoritative for its own terms.
+The same command regenerates the machine-readable inventory. It does not vendor `node_modules`; each
+dependency's license file is authoritative for its own terms.
 
 ### Keeping this section true
 
 `bash scripts/guards.sh` runs `python3 scripts/notices.py`, which reads the same packages out of
 `node_modules` that the Dockerfile's runtime stage copies into the image, and fails when the entry
-count, any per-license row or the notice table above disagrees with it. Regenerate the two tables
-rather than hand-editing them:
+count, any per-license row, the notice table above or a version named in either dependency table
+disagrees with it. Regenerate rather than hand-edit:
 
 ```sh
 pnpm install --frozen-lockfile
@@ -196,9 +198,11 @@ python3 scripts/notices.py --print   # the count, the license table, and the ent
 python3 scripts/notices.py           # verify what you wrote
 ```
 
-The check runs against the installed tree, so it needs no network and no lockfile resolution. It is
-the drift test: a dependency bump that changes a package's license or adds a notice-bearing one fails
-the build until this document says so.
+The check reads the installed tree, so it needs no network and no lockfile resolution. Because the
+numbers describe one platform, it skips itself with a printed reason when the tree was installed for
+a different one (pass `--force` to compare anyway); CI runs on that platform. It is the drift test: a
+dependency bump that changes a package's license, adds a notice-bearing one or moves a runtime
+package into another table fails the build until this document says so.
 
 ## Components shipped in the runtime image
 

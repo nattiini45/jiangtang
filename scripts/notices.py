@@ -18,7 +18,7 @@ notice-bearing license that node_modules holds must be listed.
 """
 
 import json
-import os
+import platform
 import re
 import sys
 from collections import defaultdict
@@ -44,7 +44,7 @@ NOTICE_BEARING = {
     "Python-2.0",
     "MIT and ISC",
     "MIT AND ISC AND BSD-3-Clause",
-    "MIT OR CC0-1.0",
+    "(MIT OR CC0-1.0)",
 }
 
 
@@ -57,6 +57,8 @@ def inventory():
     """
     found = {}
     store = NODE_MODULES / ".pnpm"
+    if not store.is_dir():
+        raise SystemExit("node_modules is missing or was not installed by pnpm; run pnpm install first")
     for folder in sorted(store.iterdir()):
         package_dir = folder / "node_modules"
         if not package_dir.is_dir():
@@ -80,8 +82,12 @@ def inventory():
                 license_id = manifest.get("license")
                 if isinstance(license_id, dict):
                     license_id = license_id.get("type")
+                elif isinstance(license_id, list):
+                    license_id = " AND ".join(sorted(str(part) for part in license_id))
                 if not license_id:
-                    continue
+                    raise SystemExit(
+                        f"{name} {version} declares no license; the inventory cannot classify it"
+                    )
                 found[(name, version)] = license_id
     return found
 
@@ -98,8 +104,19 @@ def grouped(pairs):
 DEPENDENCY_SECTIONS = ["## Direct runtime dependencies", "## Development dependencies"]
 
 
+def runtime_dependencies():
+    """The `dependencies` keys in package.json: what the runtime table must contain."""
+    manifest = ROOT / "package.json"
+    if not manifest.exists():
+        return set()
+    return set(json.loads(manifest.read_text()).get("dependencies", {}))
+
+
+RUNTIME_DEPENDENCIES = runtime_dependencies()
+
+
 def documented_dependencies(text):
-    """Map each `name` documented in the two dependency tables to its stated version.
+    """Map each `name` documented in the two dependency tables to its version and section.
 
     A section runs to the next `## ` heading, so prose that names a version (an
     explanatory sentence, or the runtime-image groups) is not mistaken for a table row.
@@ -112,7 +129,7 @@ def documented_dependencies(text):
         following = re.search(r"^## ", text[start + len(header) :], re.M)
         body = text[start : start + len(header) + following.start() if following else len(text)]
         for name, version in re.findall(r"`([^`<]+)` (\d[^,\s|)]*)", body):
-            claimed[name] = version
+            claimed[name] = (version, header)
     return claimed
 
 
@@ -145,10 +162,12 @@ def documented_notices(text):
         if len(cells) < 4 or cells[1] not in NOTICE_BEARING:
             continue
         for entry in cells[2].split(";"):
-            # "`name` 1.0.3, 1.1.0" lists several versions of one package.
-            for name, versions in re.findall(r"`([^`]+)` ([\w.,+\s-]*\d[\w.,+\s-]*)", entry):
-                for version in versions.replace(",", " ").split():
-                    claimed[cells[1]].add(f"{name} {version.rstrip('.')}")
+            # "`name` 1.0.3, 1.1.0" lists several versions of one package. Keep the
+            # pattern to digit-started tokens so prose between two entries cannot be
+            # read as a version.
+            for name, versions in re.findall(r"`([^`]+)` (\d[\w.+-]*(?:,\s*\d[\w.+-]*)*)", entry):
+                for version in versions.split(","):
+                    claimed[cells[1]].add(f"{name} {version.strip().rstrip('.')}")
     return claimed
 
 
@@ -157,7 +176,22 @@ def markdown(pairs):
     rows = sorted(by_license.items(), key=lambda item: (-len(item[1]), item[0]))
     out = [f"result is {len(pairs)} entries", "", "| License | Entries |", "| --- | --- |"]
     out += [f"| {license_id} | {len(entries)} |" for license_id, entries in rows]
+    out += ["", "Entries whose license carries obligations:", ""]
+    for license_id in sorted(by_license):
+        if license_id in NOTICE_BEARING:
+            out.append(f"{license_id}: {'; '.join(by_license[license_id])}")
     return "\n".join(out)
+
+
+RELEASE_PLATFORM = ("linux", "x86_64", "glibc")
+
+
+def host_platform():
+    libc, _ = platform.libc_ver()
+    machine = platform.machine().lower()
+    if machine in {"amd64", "x86_64"}:
+        machine = "x86_64"
+    return (sys.platform, machine, "glibc" if libc else "other")
 
 
 def main():
@@ -172,6 +206,19 @@ def main():
 
     text = NOTICES.read_text()
     problems = []
+
+    host = host_platform()
+    if host != RELEASE_PLATFORM:
+        # The counts describe one Linux x64 glibc install. Anywhere else the tree
+        # legitimately holds different platform packages and a different total, so a
+        # comparison would report drift that is not drift.
+        if "--force" not in sys.argv:
+            print(
+                f"notices: skipped, this tree was installed for {'-'.join(host)}, but the "
+                "document describes linux-x86_64-glibc. Run it in the release "
+                "container, or pass --force to compare anyway."
+            )
+            return 0
 
     total, rows = documented_totals(text)
     if total != len(pairs):
@@ -194,17 +241,17 @@ def main():
             problems.append(f"{license_id}: {entry} is listed but not in node_modules")
 
     declared = documented_dependencies(text)
-    for name, version in sorted(declared.items()):
-        actual = pairs.get((name, version))
-        if actual is not None:
-            continue
-        installed = sorted(v for (n, v) in pairs if n == name)
-        if not installed:
-            problems.append(f"{name} {version} is documented as a dependency but is not installed")
-        else:
-            problems.append(
-                f"{name}: documented {version}, installed {', '.join(installed)}"
-            )
+    for name, (version, header) in sorted(declared.items()):
+        if pairs.get((name, version)) is None:
+            installed = sorted(v for (n, v) in pairs if n == name)
+            if not installed:
+                problems.append(f"{name} {version} is documented as a dependency but is not installed")
+            else:
+                problems.append(f"{name}: documented {version}, installed {', '.join(installed)}")
+        # A runtime package filed under development dependencies misleads a reader
+        # about what ships in the image, and about which table is authoritative.
+        if header == "## Development dependencies" and name in RUNTIME_DEPENDENCIES:
+            problems.append(f"{name} is a runtime dependency but is filed under {header[3:]}")
 
     if problems:
         print("::error:: THIRD_PARTY_NOTICES.md does not match node_modules.")

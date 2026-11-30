@@ -32,11 +32,17 @@ function build(fixture: Fixture, document: string) {
   mkdirSync(join(root, "scripts"), { recursive: true });
   writeFileSync(join(root, "scripts", "notices.py"), readFileSync(SCRIPT));
   for (const [spec, license] of Object.entries(fixture.packages)) {
-    const [name, version] = spec.split("@");
-    const dir = join(root, "node_modules", ".pnpm", `${name}@${version}`, "node_modules", name);
+    // "@scope/pkg@1.2.3" and "plain@1.0.0" both split at their last separator.
+    const at = spec.lastIndexOf("@");
+    const name = spec.slice(0, at);
+    const version = spec.slice(at + 1);
+    // pnpm's store folder encodes the scope separator as "+": @scope/pkg -> @scope+pkg.
+    const folder = `${name.replace("/", "+")}@${version}`;
+    const dir = join(root, "node_modules", ".pnpm", folder, "node_modules", name);
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, "package.json"), JSON.stringify({ name, version, license }));
   }
+  writeFileSync(join(root, "package.json"), JSON.stringify({ dependencies: { demo: "1.0.0" } }));
   writeFileSync(join(root, "THIRD_PARTY_NOTICES.md"), document);
   return root;
 }
@@ -54,7 +60,13 @@ function check(root: string) {
   }
 }
 
-function document(count: number, rows: string, notices: string, dependency = "`demo` 1.0.0") {
+function document(
+  count: number,
+  rows: string,
+  notices: string,
+  dependency = "`demo` 1.0.0",
+  extra?: string,
+) {
   return [
     "## Direct runtime dependencies",
     "",
@@ -62,6 +74,7 @@ function document(count: number, rows: string, notices: string, dependency = "`d
     "| --- | --- |",
     `| MPL-2.0 | ${dependency} |`,
     "",
+    ...(extra ? [extra, ""] : []),
     "## Lockfile-resolved transitive licenses",
     "",
     `result is ${count} entries`,
@@ -188,6 +201,49 @@ describe("third-party notices inventory", () => {
       ),
     );
     expect(result.ok, result.output).toBe(true);
+  });
+
+  it("rejects a license the tree holds that the counts table does not list", () => {
+    // Without this control the "every license must appear in the table" rule could be
+    // deleted and every other case would still pass.
+    const result = check(
+      build(TREE, document(3, "| MPL-2.0 | 1 |", "| MPL-2.0 | `demo` 1.0.0 | A fixture |")),
+    );
+    expect(result.ok).toBe(false);
+    expect(result.output).toContain("MIT: 2 entries are undocumented");
+  });
+
+  it("reads a scoped package the way pnpm files it", () => {
+    const scoped: Fixture = { packages: { "@scope/pkg@1.2.3": "MPL-2.0" } };
+    const result = check(
+      build(
+        scoped,
+        document(
+          1,
+          "| MPL-2.0 | 1 |",
+          "| MPL-2.0 | `@scope/pkg` 1.2.3 | A fixture |",
+          "`@scope/pkg` 1.2.3",
+        ),
+      ),
+    );
+    expect(result.ok, result.output).toBe(true);
+  });
+
+  it("rejects a runtime dependency filed under development dependencies", () => {
+    const result = check(
+      build(
+        TREE,
+        document(
+          3,
+          "| MPL-2.0 | 1 |\n| MIT | 2 |",
+          "| MPL-2.0 | `demo` 1.0.0 | A fixture |",
+          "`demo` 1.0.0",
+          "## Development dependencies\n| License | Packages (resolved version) |\n| --- | --- |\n| MPL-2.0 | `demo` 1.0.0 |",
+        ),
+      ),
+    );
+    expect(result.ok).toBe(false);
+    expect(result.output).toContain("demo is a runtime dependency but is filed under Development");
   });
 
   it("matches the document shipped in the repository", () => {
