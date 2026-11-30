@@ -187,10 +187,12 @@ dependency's license file is authoritative for its own terms.
 
 ### Keeping this section true
 
-`bash scripts/guards.sh` runs `python3 scripts/notices.py`, which reads the same packages out of
-`node_modules` that the Dockerfile's runtime stage copies into the image, and fails when the entry
-count, any per-license row, the notice table above or a version named in either dependency table
-disagrees with it. Regenerate rather than hand-edit:
+The release workflow (`scripts/notices.py` in `.github/workflows/release.yml`) reads the same
+packages out of `node_modules` that the Dockerfile's runtime stage copies into the image, and fails
+the release when the entry count, any per-license row, the notice table above or a version named in
+either dependency table disagrees with it. It runs at release prep and not on every pull request, so
+a dependency bump can merge before this file is refreshed; the tag waits for it. Regenerate rather
+than hand-edit:
 
 ```sh
 pnpm install --frozen-lockfile
@@ -198,11 +200,15 @@ python3 scripts/notices.py --print   # the count, the license table, and the ent
 python3 scripts/notices.py           # verify what you wrote
 ```
 
+The Vitest cases in `test/third-party-notices.test.ts` cover the same rules on made-up fixtures, so a
+broken parse still fails a pull request; they never compare this checkout's tree.
+
 The check reads the installed tree, so it needs no network and no lockfile resolution. Because the
 numbers describe one platform, it skips itself with a printed reason when the tree was installed for
-a different one (pass `--force` to compare anyway); CI runs on that platform. It is the drift test: a
-dependency bump that changes a package's license, adds a notice-bearing one or moves a runtime
-package into another table fails the build until this document says so.
+a different one (pass `--force` to compare anyway); the release workflow installs the tree for that
+platform before it compares. It is the drift test: a dependency bump that changes a package's
+license, adds a notice-bearing one or moves a runtime package into another table stops the release
+until this document says so.
 
 ## Components shipped in the runtime image
 

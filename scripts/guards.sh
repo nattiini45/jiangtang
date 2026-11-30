@@ -273,14 +273,5 @@ if [ -n "$hits" ]; then
   fail=1
 fi
 
-# 5) THIRD_PARTY_NOTICES.md must describe what actually ships. The Dockerfile's
-#    runtime stage copies the full node_modules tree, so a dependency bump can add
-#    a license obligation (or remove one) without this document saying so. The
-#    check reads the installed tree, needs no network, and regenerates the tables
-#    it compares against; see the document's own "Keeping this section true".
-if ! python3 scripts/notices.py; then
-  fail=1
-fi
-
 if [ "$fail" -eq 0 ]; then echo "guards: OK"; fi
 exit $fail
