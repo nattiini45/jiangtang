@@ -1,32 +1,54 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-test("a comment on a task shows on desktop and on the phone, with its link", async ({ page }) => {
-  const text = `Lamp hours checked ${Date.now()}\nManual: https://example.test/manual`;
-  await page.goto("/tasks");
+async function firstDetailId(page: Page, kind: "tasks" | "tickets") {
+  await page.goto(`/${kind}`);
   const href = await page
-    .locator('a[href^="/tasks/"]:not([href="/tasks/new"]):not([href="/tasks/import"])')
+    .locator(`a[href^="/${kind}/"]:not([href="/${kind}/new"]):not([href="/${kind}/import"])`)
     .first()
     .getAttribute("href");
-  const id = href!.split("/").pop()!;
-  await page.goto(`/tasks/${id}`);
+  return href!.split("/").pop()!;
+}
 
+async function postComment(page: Page, text: string) {
   const thread = page.getByRole("region", { name: "Kommentare" });
-  await thread.getByRole("textbox", { name: "Kommentar" }).fill(text);
+  const box = thread.getByRole("textbox", { name: "Kommentar" });
+  await box.fill(text);
   await thread.getByRole("button", { name: "Kommentieren" }).click();
   await expect(thread.getByText(text.split("\n")[0]!)).toBeVisible();
-  await expect(thread.getByRole("textbox", { name: "Kommentar" })).toHaveValue("");
+  await expect(box).toHaveValue("");
+  return thread;
+}
+
+test("a comment on a task posted on desktop shows on the phone, with its link", async ({
+  page,
+}) => {
+  const id = await firstDetailId(page, "tasks");
+  const text = `Lamp hours checked ${Date.now()}\nManual: https://example.test/manual`;
+  await page.goto(`/tasks/${id}`);
+  const thread = await postComment(page, text);
   await expect(
     thread.getByRole("link", { name: "https://example.test/manual" }).last(),
   ).toHaveAttribute("rel", /noopener/);
-  if (process.env.COMMENT_SHOTS)
-    await thread.screenshot({ path: `${process.env.COMMENT_SHOTS}/desktop.png` });
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/m/tasks/${id}`);
-  const mobile = page.getByRole("region", { name: "Kommentare" });
-  await expect(mobile.getByText(text.split("\n")[0]!)).toBeVisible();
-  await mobile.getByRole("button", { name: "Kommentieren" }).click();
-  await expect(mobile.getByRole("textbox", { name: "Kommentar" })).toBeFocused();
-  if (process.env.COMMENT_SHOTS)
-    await page.screenshot({ path: `${process.env.COMMENT_SHOTS}/mobile.png`, fullPage: true });
+  await expect(
+    page.getByRole("region", { name: "Kommentare" }).getByText(text.split("\n")[0]!),
+  ).toBeVisible();
+});
+
+test("comments posted from the phone on a task and on a ticket show on desktop", async ({
+  page,
+}) => {
+  for (const kind of ["tasks", "tickets"] as const) {
+    const id = await firstDetailId(page, kind);
+    const text = `Typed on the phone ${kind} ${Date.now()}`;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/m/${kind}/${id}`);
+    await postComment(page, text);
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`/${kind}/${id}`);
+    await expect(page.getByRole("region", { name: "Kommentare" }).getByText(text)).toBeVisible();
+  }
 });

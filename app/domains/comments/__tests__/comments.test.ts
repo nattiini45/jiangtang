@@ -119,7 +119,7 @@ it("notifies the task's assignees but never the author, and mails a link back", 
     "Lamp hours at 3,000.\nSee https://example.test/a.",
   );
 
-  expect(await listComments({ taskId: task.id })).toMatchObject([
+  expect((await listComments({ taskId: task.id })).comments).toMatchObject([
     { body: "Lamp hours at 3,000.\nSee https://example.test/a.", author: { id: author.id } },
   ]);
   expect(await db.notification.findMany({ where: { entityId: task.id } })).toMatchObject([
@@ -131,6 +131,25 @@ it("notifies the task's assignees but never the author, and mails a link back", 
   expect(JSON.parse(openSecret(`mail:${mail!.id}`, mail!.payload!)).text).toContain(
     `${baseUrl}/tasks/${task.id}`,
   );
+});
+
+it("shows the latest 200 comments and says older ones are hidden", async () => {
+  const task = await taskFor();
+  const start = Date.parse("2026-11-01T08:00:00.000Z");
+  await db.comment.createMany({
+    data: Array.from({ length: 201 }, (_, i) => ({
+      taskId: task.id,
+      body: `Note ${i}`,
+      createdAt: new Date(start + i * 60_000),
+    })),
+  });
+  const { comments, olderHidden } = await listComments({ taskId: task.id });
+  expect(olderHidden).toBe(true);
+  expect(comments).toHaveLength(200);
+  expect(comments[0]!.body).toBe("Note 1");
+  expect(comments.at(-1)!.body).toBe("Note 200");
+  await db.comment.deleteMany({ where: { taskId: task.id, body: "Note 0" } });
+  expect((await listComments({ taskId: task.id })).olderHidden).toBe(false);
 });
 
 it("notifies a ticket's assignees and reporter once each", async () => {

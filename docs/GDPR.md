@@ -55,6 +55,7 @@ permissions. These application controls do not hide data from a database operato
 | `Invitation` | invited email, name, initials, role, inviter reference, creation/expiry/acceptance/revocation timestamps, and only a SHA-256 token hash; links expire after 7 days | `app/domains/auth/users.queries.server.ts` |
 | `Verification` | password reset link: user id and a hash of the token, expires after 1 day; legacy invitation payloads are preserved during the invitation-management upgrade | `app/domains/auth/password-reset.server.ts`, `prisma/migrations/20261110203000_invitations/migration.sql` |
 | Tickets, tasks, notes, projects, time entries | free text written by users, plus reporter/assignee/author/lead references | `prisma/schema.prisma` |
+| `Comment` | free text written by users about a task or ticket, author reference and time; kept after erasure with the author pointing at the deactivated user, deleted with its task or ticket | `prisma/schema.prisma`, `app/domains/comments/` |
 | Events | title, description, organiser and contact free-text fields, room names, times; service windows with a covering user | `prisma/schema.prisma` |
 | Vendors | contact name, email, phone, address | `prisma/schema.prisma` |
 | Attachments | original filename, creator reference, content type and dimensions; the bytes live outside PostgreSQL | `prisma/schema.prisma` |
@@ -132,7 +133,7 @@ After the operation, the following data can still exist:
 - `ActivityLog` rows. The actor snapshot loses name and email, but the row, its action, its
   timestamps and its `data` object remain. The erasure does not rewrite arbitrary JSON detail in
   other audit rows — for example, a `UserInvited` row records the invitee's email and name.
-- Operational content: ticket text, notes, tasks, event organiser/contact text, vendor contact
+- Operational content: ticket text, comments, notes, tasks, event organiser/contact text, vendor contact
   details, attachments and filenames, and calendar outbox payloads.
 - Derived search chunks and embeddings. There is no automatic reindex when a user is erased, so a
   chunk can keep an old name or contact string until its source record changes and the indexer
