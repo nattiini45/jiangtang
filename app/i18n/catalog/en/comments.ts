@@ -2,6 +2,7 @@ import type { commentsDe } from "../de/comments";
 
 export const commentsEn = {
   "comments.title": "Comments",
+  "comments.olderHidden": "Older comments are hidden; showing the latest {count}.",
   "comments.empty": "No comments yet.",
   "comments.label": "Comment",
   "comments.placeholder": "Write a comment…",

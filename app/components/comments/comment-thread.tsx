@@ -1,10 +1,10 @@
-import { Fragment, useEffect, useRef } from "react";
+import { Fragment, useEffect, useId, useRef } from "react";
 import { Form, useNavigation } from "react-router";
 import { Button } from "@ui-sdk/react/button";
 import { Textarea } from "@ui-sdk/react/textarea";
 import { buttonVariants } from "~/components/ui/button";
 import { fieldClassName } from "~/components/ui/input";
-import { COMMENT_MAX_LENGTH } from "~/domains/comments/comments.schema";
+import { COMMENT_MAX_LENGTH, COMMENT_THREAD_LIMIT } from "~/domains/comments/comments.schema";
 import { formatDateTime } from "~/i18n/format";
 import { useLocale, useT } from "~/i18n/use-t";
 import { cn } from "~/lib/utils";
@@ -51,11 +51,11 @@ export function CommentBody({ text }: { text: string }) {
 }
 
 export function CommentThread({
-  comments,
+  thread: { comments, olderHidden },
   error,
   mobile = false,
 }: {
-  comments: CommentView[];
+  thread: { comments: CommentView[]; olderHidden: boolean };
   error?: string;
   mobile?: boolean;
 }) {
@@ -63,6 +63,7 @@ export function CommentThread({
   const locale = useLocale();
   const navigation = useNavigation();
   const sending = navigation.formData?.get("_action") === "comment";
+  const ids = useId();
   const form = useRef<HTMLFormElement>(null);
   const wasSending = useRef(false);
   // Clear only after this form's own submit succeeded; a live refetch from a colleague's
@@ -73,18 +74,23 @@ export function CommentThread({
   }, [sending, error]);
   return (
     <section
-      aria-labelledby="comments-heading"
+      aria-labelledby={`${ids}-heading`}
       className={cn(
         "bg-card shadow-surface-2 flex flex-col gap-3 rounded-lg",
         mobile ? "p-3" : "p-4",
       )}
     >
       <h2
-        id="comments-heading"
+        id={`${ids}-heading`}
         className={mobile ? "text-muted-foreground text-xs" : "text-base font-semibold"}
       >
         {t("comments.title")}
       </h2>
+      {olderHidden ? (
+        <p className="text-muted-foreground text-xs">
+          {t("comments.olderHidden", { count: COMMENT_THREAD_LIMIT })}
+        </p>
+      ) : null}
       {comments.length === 0 ? (
         <p className="text-muted-foreground text-sm">{t("comments.empty")}</p>
       ) : (
@@ -109,20 +115,20 @@ export function CommentThread({
       )}
       <Form ref={form} method="post" preventScrollReset className="flex flex-col gap-2">
         <input type="hidden" name="_action" value="comment" />
-        <label htmlFor="comment-body" className="sr-only">
+        <label htmlFor={`${ids}-body`} className="sr-only">
           {t("comments.label")}
         </label>
         <Textarea
-          id="comment-body"
+          id={`${ids}-body`}
           name="comment"
           required
           rows={mobile ? 3 : 2}
           maxLength={COMMENT_MAX_LENGTH}
           placeholder={t("comments.placeholder")}
-          enterKeyHint="send"
+          enterKeyHint="enter"
           autoComplete="off"
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? "comment-error" : undefined}
+          aria-describedby={error ? `${ids}-error` : undefined}
           className={cn(
             fieldClassName,
             "field-sizing-content max-h-80 min-h-20 p-3",
@@ -130,7 +136,7 @@ export function CommentThread({
           )}
         />
         {error ? (
-          <p id="comment-error" role="alert" className="text-destructive text-sm">
+          <p id={`${ids}-error`} role="alert" className="text-destructive text-sm">
             {error}
           </p>
         ) : null}
