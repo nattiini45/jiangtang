@@ -47,10 +47,16 @@ function build(fixture: Fixture, document: string) {
   return root;
 }
 
-function check(root: string) {
+// The fixtures are made up, so they are compared with --force: on a host that is
+// not linux-x86_64-glibc the script skips by design, and a skip would make every
+// negative control below pass without running a rule.
+function check(root: string, args: string[] = ["--force"]) {
   try {
-    execFileSync("python3", ["scripts/notices.py"], { cwd: root, stdio: "pipe" });
-    return { ok: true, output: "" };
+    const stdout = execFileSync("python3", ["scripts/notices.py", ...args], {
+      cwd: root,
+      stdio: "pipe",
+    });
+    return { ok: true, output: String(stdout) };
   } catch (error) {
     const failure = error as { status?: number; stdout?: Buffer; stderr?: Buffer };
     return {
@@ -249,8 +255,11 @@ describe("third-party notices inventory", () => {
   it("matches the document shipped in the repository", () => {
     // The real check: the committed document must describe the installed tree. It
     // runs in CI as part of scripts/guards.sh; this pins the same assertion where a
-    // developer's ordinary `pnpm test` trips over it.
-    const result = check(process.cwd());
+    // developer's ordinary `pnpm test` trips over it. No --force here, so a tree
+    // installed for another platform skips instead of reporting drift that is not
+    // drift.
+    const result = check(process.cwd(), []);
+    if (result.output.startsWith("notices: skipped")) return;
     expect(result.ok, result.output).toBe(true);
   });
 });

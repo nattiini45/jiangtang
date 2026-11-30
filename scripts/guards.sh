@@ -188,7 +188,11 @@ if [ "${1:-}" = "--self-test" ]; then
   #    directions: a wrong count, a package whose license is not explained, a notice
   #    entry the tree lacks, a wrong dependency version and a runtime package filed
   #    under development. Fixtures are rewritten whole, never patched with sed, so
-  #    the case works with any sed and cannot silently no-op.
+  #    the case works with any sed and cannot silently no-op. Every run below passes
+  #    --force: the fixtures are made up, this host may not be the release platform,
+  #    and without the override the platform skip would return success before any
+  #    rule ran, which would make the controls vacuous here and red on a machine the
+  #    document was not generated on.
   mkdir -p "$tmp/notices/scripts"
   cp scripts/notices.py "$tmp/notices/scripts/notices.py"
   mkdir -p "$tmp/notices/node_modules/.pnpm/demo@1.0.0/node_modules/demo"
@@ -228,32 +232,32 @@ if [ "${1:-}" = "--self-test" ]; then
   }
 
   write_fixture 1 '`demo` 1.0.0' demo 1.0.0 runtime
-  if ! (cd "$tmp/notices" && python3 scripts/notices.py >/dev/null 2>&1); then
+  if ! (cd "$tmp/notices" && python3 scripts/notices.py --force >/dev/null 2>&1); then
     echo "guards self-test FAILED: a matching notices document was reported as drift"; exit 1
   fi
 
   write_fixture 2 '`demo` 1.0.0' demo 1.0.0 runtime
-  if (cd "$tmp/notices" && python3 scripts/notices.py >/dev/null 2>&1); then
+  if (cd "$tmp/notices" && python3 scripts/notices.py --force >/dev/null 2>&1); then
     echo "guards self-test FAILED: a wrong entry count was not reported"; exit 1
   fi
 
   write_fixture 1 '`other` 1.0.0' demo 1.0.0 runtime
-  if (cd "$tmp/notices" && python3 scripts/notices.py >/dev/null 2>&1); then
+  if (cd "$tmp/notices" && python3 scripts/notices.py --force >/dev/null 2>&1); then
     echo "guards self-test FAILED: a notice entry that does not match node_modules was not reported"; exit 1
   fi
 
   write_fixture 1 '`demo` 2.0.0' demo 1.0.0 runtime
-  if (cd "$tmp/notices" && python3 scripts/notices.py >/dev/null 2>&1); then
+  if (cd "$tmp/notices" && python3 scripts/notices.py --force >/dev/null 2>&1); then
     echo "guards self-test FAILED: a notice version that does not match node_modules was not reported"; exit 1
   fi
 
   write_fixture 1 '`demo` 1.0.0' demo 9.9.9 runtime
-  if (cd "$tmp/notices" && python3 scripts/notices.py >/dev/null 2>&1); then
+  if (cd "$tmp/notices" && python3 scripts/notices.py --force >/dev/null 2>&1); then
     echo "guards self-test FAILED: a dependency table with a wrong version was not reported"; exit 1
   fi
 
   write_fixture 1 '`demo` 1.0.0' demo 1.0.0 dev
-  if (cd "$tmp/notices" && python3 scripts/notices.py >/dev/null 2>&1); then
+  if (cd "$tmp/notices" && python3 scripts/notices.py --force >/dev/null 2>&1); then
     echo "guards self-test FAILED: a runtime dependency filed under development was not reported"; exit 1
   fi
   rm -rf "$tmp/notices"
