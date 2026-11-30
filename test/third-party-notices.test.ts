@@ -15,6 +15,11 @@ import { afterAll, describe, expect, it } from "vitest";
  *
  * Every rule has a NEGATIVE CONTROL: a fixture that the script must reject. A
  * check that cannot go red is a comment that costs a parse.
+ *
+ * This file tests the checker, not this checkout's tree. The real comparison of
+ * the committed document with an installed tree runs at release prep, in
+ * `.github/workflows/release.yml`, so a dependency bump does not have to
+ * regenerate the document before it can merge.
  */
 
 const SCRIPT = resolve(process.cwd(), "scripts/notices.py");
@@ -48,8 +53,9 @@ function build(fixture: Fixture, document: string) {
 }
 
 // The fixtures are made up, so they are compared with --force: on a host that is
-// not linux-x86_64-glibc the script skips by design, and a skip would make every
-// negative control below pass without running a rule.
+// not linux-x86_64-glibc the script skips by design and exits 0, so every negative
+// control below would go red — it asserts that the script rejects its fixture —
+// without a rule having run.
 function check(root: string, args: string[] = ["--force"]) {
   try {
     const stdout = execFileSync("python3", ["scripts/notices.py", ...args], {
@@ -193,6 +199,26 @@ describe("third-party notices inventory", () => {
     expect(result.output).toContain("demo: documented 9.9.9, installed 1.0.0");
   });
 
+  it("rejects a dependency table naming a package that is not installed", () => {
+    // Distinct from the version case above: there an install of that name exists
+    // under another version, here none exists at all, so the report must say so.
+    const result = check(
+      build(
+        TREE,
+        document(
+          3,
+          "| MPL-2.0 | 1 |\n| MIT | 2 |",
+          "| MPL-2.0 | `demo` 1.0.0 | A fixture |",
+          "`absent` 1.0.0",
+        ),
+      ),
+    );
+    expect(result.ok).toBe(false);
+    expect(result.output).toContain(
+      "absent 1.0.0 is documented as a dependency but is not installed",
+    );
+  });
+
   it("accepts a dependency table that omits an installed package", () => {
     // The tables are a selection, not an inventory; only a stated version is checked.
     const result = check(
@@ -250,16 +276,5 @@ describe("third-party notices inventory", () => {
     );
     expect(result.ok).toBe(false);
     expect(result.output).toContain("demo is a runtime dependency but is filed under Development");
-  });
-
-  it("matches the document shipped in the repository", () => {
-    // The real check: the committed document must describe the installed tree. It
-    // runs in CI as part of scripts/guards.sh; this pins the same assertion where a
-    // developer's ordinary `pnpm test` trips over it. No --force here, so a tree
-    // installed for another platform skips instead of reporting drift that is not
-    // drift.
-    const result = check(process.cwd(), []);
-    if (result.output.startsWith("notices: skipped")) return;
-    expect(result.ok, result.output).toBe(true);
   });
 });
