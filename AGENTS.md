@@ -132,7 +132,10 @@ separate shadow database; it must never equal `DATABASE_URL`.
 ## Guards
 
 `scripts/guards.sh` runs in CI and fails on: direct `@prisma/client` imports under `app/`, raw
-`db.$transaction` in `app/domains/`, `session_replication_role` outside the audit migration, and any
-migration that drops the `during` column. Do not add local exemptions; fix the code or review the
-rule. Commits are small, one logical change each, with messages like `area: what changed`. Never
-commit `.env` or real credentials.
+`db.$transaction` in `app/domains/`, `session_replication_role` outside the audit migration, any
+migration that drops the `during` column, and a `THIRD_PARTY_NOTICES.md` whose license counts or
+obligation list disagree with the installed `node_modules`. Do not add local exemptions; fix the code
+or review the rule. A dependency change that alters a license shows up there: regenerate the tables
+with `python3 scripts/notices.py --print` and explain any new obligation. Commits are small, one
+logical change each, with messages like `area: what changed`. Never commit `.env` or real
+credentials.

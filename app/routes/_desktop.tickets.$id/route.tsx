@@ -24,6 +24,10 @@ import { listAttachments } from "~/domains/attachments/attachments.queries.serve
 import { ticketEditSchema, ticketTransitionSchema } from "~/domains/tickets/tickets.schema";
 import { transitionTicket, updateTicket } from "~/domains/tickets/tickets.mutations.server";
 import { berlinDateInput } from "~/lib/format-date";
+import { listComments } from "~/domains/comments/comments.queries.server";
+import { addComment } from "~/domains/comments/comments.mutations.server";
+import { commentCreateSchema } from "~/domains/comments/comments.schema";
+import { CommentThread } from "~/components/comments/comment-thread";
 import { ZodForm } from "~/components/forms";
 import { TicketFormFields, type TicketDefaults } from "~/components/tickets/ticket-form-fields";
 import { ticketTypeLabel } from "~/components/tickets/labels";
@@ -57,11 +61,12 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const locale = resolveLocale(request);
   const ticket = await getTicket(params.id);
   if (!ticket) throw toErrorResponse(new NotFoundError(t(locale, "err.ticket.notFound")));
-  const [targets, history, attachments, projects] = await Promise.all([
+  const [targets, history, attachments, projects, comments] = await Promise.all([
     listTicketTargets(),
     listEntityHistory("ticket", params.id),
     listAttachments({ ticketId: params.id }),
     listProjectOptions(),
+    listComments({ ticketId: params.id }),
   ]);
   // The picker lists only active users; merge in this ticket's currently-linked
   // reporter/assignees (who may have since been deactivated) so an edit doesn't
@@ -80,6 +85,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     history,
     attachments,
     projects,
+    comments,
     functionName: (await listRoomFunctions()).find((entry) => entry.id === ticket.functionId)?.name,
   };
 }
@@ -96,6 +102,12 @@ export async function action({ request, params }: Route.ActionArgs) {
       if (!result.success) return { fieldErrors: result.fieldErrors };
       const ticket = await transitionTicket(actor, id, result.data);
       await emitChange({ entityType: "ticket", id: ticket.id, op: "updated" });
+      return redirect(`/tickets/${id}`);
+    }
+    if (intent === "comment") {
+      const result = safeParse(commentCreateSchema, formDataToObject(form), locale);
+      if (!result.success) return { fieldErrors: result.fieldErrors };
+      await addComment(actor, { ticketId: id }, result.data.comment);
       return redirect(`/tickets/${id}`);
     }
     if (intent === "raise-task") {
@@ -347,6 +359,8 @@ export default function TicketDetail({ loaderData, actionData }: Route.Component
           redirectTo={`/tickets/${ticket.id}`}
         />
       </Card>
+
+      <CommentThread thread={loaderData.comments} error={actionData?.fieldErrors?.comment?.[0]} />
 
       {/* Per-entity history */}
       <Card>

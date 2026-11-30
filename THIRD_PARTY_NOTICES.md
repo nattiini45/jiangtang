@@ -61,13 +61,14 @@ registry under its own license.
 | License | Packages (resolved version) |
 | --- | --- |
 | Apache-2.0 | `@modelcontextprotocol/node` 2.1.2, `@modelcontextprotocol/server` 2.4.0, `@prisma/adapter-pg` 7.10.1, `@prisma/client` 7.10.1, `@ui-sdk/core` 0.1.0-beta.1, `@ui-sdk/react` 0.1.0-beta.1, `class-variance-authority` 0.7.1, `sharp` 0.35.5 |
-| ISC | `lucide-react` 1.66.0, `yaml` 2.9.1 |
+| ISC | `lucide-react` 1.72.0, `yaml` 2.9.1 |
+| MIT-0 | `nodemailer` 10.6.0 (no attribution required; the package ships its license text) |
 | OFL-1.1 | `@fontsource-variable/inter` 5.3.0 (the Inter typeface by Rasmus Andersson, self-hosted and bundled into the client build; the package ships the license text) |
-| MIT | `@date-fns/tz` 1.5.0, `@dnd-kit/core` 6.3.1, `@dnd-kit/sortable` 10.0.0, `@dnd-kit/utilities` 3.2.2, `@radix-ui/react-slot` 1.5.0, `@react-router/express` 7.18.2, `@react-router/fs-routes` 7.18.2, `@react-router/node` 7.18.2, `@sentry/node` 11.10.0, `@tanstack/react-table` 8.21.3, `@tanstack/react-virtual` 3.14.24, `better-auth` 1.7.14, `clsx` 2.1.1, `cross-env` 10.1.0, `express` 5.3.0, `ical-generator` 11.1.3, `motion` 14.10.1, `pg` 8.23.1, `pino` 9.14.0, `qrcode` 1.5.4, `react` 19.3.1, `react-dom` 19.3.1, `react-markdown` 10.1.0, `react-router` 7.18.2, `recharts` 3.10.1, `remark-gfm` 4.0.1, `tailwind-merge` 3.7.0, `tailwindcss` 4.3.3, `tsx` 4.23.15, `zod` 4.6.7 |
+| MIT | `@date-fns/tz` 1.5.0, `@dnd-kit/core` 6.3.1, `@dnd-kit/sortable` 10.0.0, `@dnd-kit/utilities` 3.2.2, `@radix-ui/react-slot` 1.5.0, `@react-router/express` 7.18.2, `@react-router/fs-routes` 7.18.2, `@react-router/node` 7.18.2, `@sentry/node` 11.12.0, `@tanstack/react-table` 8.21.3, `@tanstack/react-virtual` 3.14.26, `better-auth` 1.7.22, `clsx` 2.1.1, `cross-env` 10.1.0, `express` 5.3.0, `ical-generator` 11.1.3, `motion` 14.13.0, `pg` 8.23.1, `pg-boss` 12.38.2, `pino` 9.14.0, `qrcode` 1.5.4, `react` 19.3.1, `react-dom` 19.3.1, `react-markdown` 10.1.0, `react-router` 7.18.2, `recharts` 3.10.1, `remark-gfm` 4.0.1, `tailwind-merge` 3.7.0, `tailwindcss` 4.3.5, `tsx` 4.23.15, `zod` 4.6.7 |
 
 ### Feather icons inside lucide-react
 
-`lucide-react` 1.66.0 is licensed ISC, but its icon set includes portions derived from Feather, which
+`lucide-react` 1.72.0 is licensed ISC, but its icon set includes portions derived from Feather, which
 is MIT-licensed. The `LICENSE` file in the installed package lists those icons and gives the MIT
 terms for them. The copyright line below is the one that file gives for those icons (the upstream
 Feather project is https://github.com/feathericons/feather); the installed file cites the years
@@ -108,8 +109,8 @@ see "Components shipped in the runtime image" below.
 
 | License | Packages (resolved version) |
 | --- | --- |
-| Apache-2.0 | `@modelcontextprotocol/client` 2.4.0, `@playwright/test` 1.64.1, `prisma` 7.10.1, `typescript` 5.9.3 |
-| MIT | `@eslint/js` 10.0.1, `@react-router/dev` 7.18.2, `@tailwindcss/vite` 4.3.3, `@types/express` 5.0.6, `@types/node` 22.20.0, `@types/pg` 8.23.1, `@types/qrcode` 1.5.6, `@types/react` 19.3.0, `@types/react-dom` 19.3.0, `eslint` 9.39.4, `eslint-config-prettier` 10.1.8, `eslint-plugin-react-hooks` 6.1.1, `prettier` 3.9.10, `typescript-eslint` 8.72.1, `vite` 8.3.5, `vite-tsconfig-paths` 6.1.1, `vitest` 4.1.12 |
+| Apache-2.0 | `@modelcontextprotocol/client` 2.4.0, `@playwright/test` 1.65.0, `prisma` 7.10.1, `typescript` 5.9.3 |
+| MIT | `@eslint/js` 10.0.1, `@react-router/dev` 7.18.2, `@tailwindcss/vite` 4.3.5, `@types/express` 5.0.6, `@types/node` 22.20.5, `@types/pg` 8.23.1, `@types/qrcode` 1.5.6, `@types/react` 19.3.0, `@types/react-dom` 19.3.0, `eslint` 9.39.4, `eslint-config-prettier` 10.1.8, `eslint-plugin-react-hooks` 6.1.1, `prettier` 3.10.1, `typescript-eslint` 8.72.2, `vite` 8.3.8, `vite-tsconfig-paths` 6.1.1, `vitest` 4.1.12 |
 | MPL-2.0 | `@axe-core/playwright` 4.14.0 |
 
 ## Lockfile-resolved transitive licenses
@@ -117,70 +118,91 @@ see "Components shipped in the runtime image" below.
 The counts cover the whole dependency tree, direct dependencies included, for one reproducible
 install: Linux x64 (`node:22-bookworm-slim`, glibc, amd64), pnpm 10.26.2 (the `packageManager`
 field), and the full tree rather than `--prod`, because the Dockerfile's build stage runs
-`pnpm install --frozen-lockfile` and its runtime stage copies that whole `node_modules`. Run it from
-a scratch folder that holds only copies of `package.json`, `pnpm-lock.yaml` and the `patches/` folder
-(the lockfile records a patch for `@react-router/fs-routes`, so a frozen install needs it):
+`pnpm install --frozen-lockfile` and its runtime stage copies that whole `node_modules`.
+
+`scripts/notices.py` reads those packages out of `node_modules` and prints the tables below, so the
+numbers are generated rather than counted by hand. Run it after a frozen install:
 
 ```sh
-docker run --rm -v "<scratch-dir>:/w" -w /w node:22-bookworm-slim sh -c "corepack enable && corepack prepare pnpm@10.26.2 --activate && pnpm install --frozen-lockfile >/tmp/install.log 2>&1 && pnpm licenses list --json > /w/licenses-linux-x64.json"
+pnpm install --frozen-lockfile
+python3 scripts/notices.py --print
 ```
 
-The export lists each package with its versions; the table counts package and version pairs. The
-result is 751 entries, the number of package/version pairs pnpm installs for this platform:
+The result is 767 entries, the number of package/version pairs the install places for this
+platform:
 
 | License | Entries |
 | --- | --- |
-| MIT | 613 |
-| Apache-2.0 | 49 |
-| ISC | 48 |
+| MIT | 624 |
+| Apache-2.0 | 51 |
+| ISC | 50 |
+| BlueOak-1.0.0 | 9 |
 | BSD-2-Clause | 7 |
 | BSD-3-Clause | 7 |
-| MPL-2.0 | 8 |
-| LGPL-3.0-or-later | 2 |
+| MPL-2.0 | 4 |
 | Unlicense | 3 |
-| BlueOak-1.0.0 | 6 |
+| 0BSD | 2 |
+| (MIT OR CC0-1.0) | 1 |
 | CC-BY-4.0 | 1 |
-| MIT AND ISC | 1 |
-| MIT AND ISC AND BSD-3-Clause | 1 |
 | EPL-2.0 | 1 |
-| OFL-1.1 | 1 |
 | FSL-1.1-Apache-2.0 | 1 |
+| LGPL-3.0-or-later | 1 |
+| MIT AND ISC AND BSD-3-Clause | 1 |
+| MIT and ISC | 1 |
+| MIT-0 | 1 |
+| OFL-1.1 | 1 |
 | Python-2.0 | 1 |
-| 0BSD | 1 |
 
-Notice-bearing or copyleft entries on this platform:
+Entries whose license carries obligations, and where each one comes from. The table is generated
+from the resolved tree, so it lists exactly what is installed; the prose below it explains the three
+that need more than a license name:
 
-- MPL-2.0: `@axe-core/playwright` 4.14.0 and `axe-core` 4.14.0 (test tooling only);
-  `lightningcss` 1.32.0 and 1.33.0, `lightningcss-linux-x64-gnu` 1.32.0 and 1.33.0, and
-  `lightningcss-linux-x64-musl` 1.32.0 and 1.33.0 (CSS build, also in the runtime image; see
-  below).
-- LGPL-3.0-or-later: `@img/sharp-libvips-linux-x64` 1.3.4 and `@img/sharp-libvips-linuxmusl-x64`
-  1.3.4 (in the runtime image; see below).
-- EPL-2.0: `elkjs` 0.11.1, reached through `@prisma/studio-core` 0.33.0, which the `prisma` 7.10.1
-  dev dependency uses. The package's own license file is authoritative.
-- FSL-1.1-Apache-2.0: `sentry` 0.45.0, reached through `@sentry/bundler-plugins` 11.10.0, a
-  dependency of `@sentry/node` 11.10.0 (a direct runtime dependency). The Functional Source License
-  is source-available rather than an OSI-approved open-source license: it limits competing uses and
-  converts to Apache-2.0 two years after each release. The package's own license file is
-  authoritative.
-- OFL-1.1: `@fontsource-variable/inter` 5.3.0, a direct runtime dependency whose font files are
-  bundled into the client build (see above). The package's own license file is authoritative.
-- CC-BY-4.0: `caniuse-lite` 1.0.30001820 (in the runtime image; see below).
-- MIT AND ISC: `@visx/vendor` 4.0.0-alpha.0, reached through `@prisma/studio-core` 0.33.0.
-- MIT AND ISC AND BSD-3-Clause: `victory-vendor` 37.4.1, reached through `recharts` 3.10.1.
-- Python-2.0: `argparse` 2.0.1. Permissive.
-- Unlicense: `isbot` 5.2.2, `postgres` 3.4.7, `robust-predicates` 3.0.3.
-- BlueOak-1.0.0: `@isaacs/nonrecursive-glob-match` 1.0.3, `glob` 14.0.3, `lru-cache` 11.5.3,
-  `minimatch` 11.0.4, `minipass` 7.1.3 and `path-scurry` 3.0.0.
-- 0BSD: `tslib` 2.8.1.
+| License | Entries | Comes from |
+| --- | --- | --- |
+| MPL-2.0 | `@axe-core/playwright` 4.14.0, `axe-core` 4.14.0, `lightningcss` 1.33.0, `lightningcss-linux-x64-gnu` 1.33.0 | Test tooling and the CSS build; both are in the runtime image |
+| LGPL-3.0-or-later | `@img/sharp-libvips-linux-x64` 1.3.4 | `sharp`, in the runtime image |
+| EPL-2.0 | `elkjs` 0.11.1 | `@prisma/studio-core` through the `prisma` dev dependency |
+| FSL-1.1-Apache-2.0 | `sentry` 0.49.0 | `@sentry/node` (a direct runtime dependency) |
+| OFL-1.1 | `@fontsource-variable/inter` 5.3.0 | A direct runtime dependency; the font files are in the client build |
+| CC-BY-4.0 | `caniuse-lite` 1.0.30001820 | The React Router build toolchain, in the runtime image |
+| BlueOak-1.0.0 | `@isaacs/nonrecursive-glob-match` 1.0.3, 1.1.0; `glob` 14.0.6; `graceful-fs` 4.2.12; `lru-cache` 11.5.3; `minimatch` 11.0.4, 11.0.8; `minipass` 7.1.3; `path-scurry` 3.0.0. | Test and build tooling |
+| MIT-0 | `nodemailer` 10.6.0 | A direct runtime dependency; no attribution is required |
+| MIT and ISC | `@visx/vendor` 4.0.0-alpha.0 | `@prisma/studio-core` through the `prisma` dev dependency |
+| MIT AND ISC AND BSD-3-Clause | `victory-vendor` 37.4.1 | `recharts` |
+| (MIT OR CC0-1.0) | `type-fest` 5.10.0 | A build dependency; permissive under either alternative |
+| Python-2.0 | `argparse` 2.0.1 | A build dependency; permissive |
+| Unlicense | `isbot` 5.2.2, `postgres` 3.4.7, `robust-predicates` 3.0.3 | Permissive, no attribution required |
+| 0BSD | `tslib` 2.8.1, 2.9.1. | Permissive, no attribution required |
 
-Packages whose installs are restricted to another platform (the other `@img/sharp-libvips-*`
-variants, every `lightningcss-*` platform package except `lightningcss-linux-x64-gnu` and
-`lightningcss-linux-x64-musl`, and `@img/sharp-win32-*`) are not installed by this run and are not
+The three that need more than a license name are described under
+[Components shipped in the runtime image](#components-shipped-in-the-runtime-image) below.
+
+Packages whose installs are restricted to another platform (the `@img/sharp-libvips-*` variants
+other than the glibc x64 one, every `lightningcss-*` platform package except
+`lightningcss-linux-x64-gnu`, and `@img/sharp-win32-*`) are not installed by this run and are not
 counted.
 
-The complete machine-readable inventory can be regenerated with the command above. The export does
-not vendor `node_modules`; each dependency's license file is authoritative for its own terms.
+The same command regenerates the machine-readable inventory. It does not vendor `node_modules`; each
+dependency's license file is authoritative for its own terms.
+
+### Keeping this section true
+
+`bash scripts/guards.sh` runs `python3 scripts/notices.py`, which reads the same packages out of
+`node_modules` that the Dockerfile's runtime stage copies into the image, and fails when the entry
+count, any per-license row, the notice table above or a version named in either dependency table
+disagrees with it. Regenerate rather than hand-edit:
+
+```sh
+pnpm install --frozen-lockfile
+python3 scripts/notices.py --print   # the count, the license table, and the entries to explain
+python3 scripts/notices.py           # verify what you wrote
+```
+
+The check reads the installed tree, so it needs no network and no lockfile resolution. Because the
+numbers describe one platform, it skips itself with a printed reason when the tree was installed for
+a different one (pass `--force` to compare anyway); CI runs on that platform. It is the drift test: a
+dependency bump that changes a package's license, adds a notice-bearing one or moves a runtime
+package into another table fails the build until this document says so.
 
 ## Components shipped in the runtime image
 
@@ -190,12 +212,12 @@ tree ships in the runtime image too. Three groups need more than a license name.
 ### libvips (LGPL-3.0-or-later)
 
 `sharp` 0.35.5 (Apache-2.0) loads libvips from a platform package that pnpm installs as an optional
-dependency. On Linux x64 these are `@img/sharp-libvips-linux-x64` 1.3.4 (glibc) and
-`@img/sharp-libvips-linuxmusl-x64` 1.3.4 (musl). Both declare `LGPL-3.0-or-later` in their
-`package.json`. The lockfile also pins the other `@img/sharp-libvips-*` variants (darwin arm64 and
-x64, linux arm64, arm, ppc64, riscv64, s390x, linuxmusl arm64); each is limited to its own operating system and
-CPU and is not installed on Linux x64. `@img/sharp-win32-x64` 0.35.5 is the Windows build and is
-licensed `Apache-2.0 AND LGPL-3.0-or-later`; it is not part of the Linux image.
+dependency. On glibc Linux x64 that is `@img/sharp-libvips-linux-x64` 1.3.4, which declares
+`LGPL-3.0-or-later` in its `package.json`. The lockfile also pins `@img/sharp-libvips-linuxmusl-x64`
+and the other `@img/sharp-libvips-*` variants, each with its own CPU or libc constraint; an install
+on this platform picks only the glibc x64 one, so the musl variant is not in the tree or the image.
+`@img/sharp-win32-x64` 0.35.5 is the Windows build and is licensed
+`Apache-2.0 AND LGPL-3.0-or-later`; it is not part of the Linux image.
 
 - The libvips code ships as shared objects, for example `lib/libvips-cpp.so.8.18.7`. The `sharp`
   native binding links that file dynamically; `ldd` on the Linux x64 install resolves it to the
@@ -214,23 +236,16 @@ licensed `Apache-2.0 AND LGPL-3.0-or-later`; it is not part of the Linux image.
 
 ### lightningcss (MPL-2.0)
 
-The lockfile resolves two versions of `lightningcss`, both MPL-2.0:
+The tree resolves one version of `lightningcss`, 1.33.0, MPL-2.0. It reaches the build twice:
+`@tailwindcss/node` 4.3.5 (which `@tailwindcss/vite` depends on) pins it exactly, and `vite` 8.3.8
+declares it as a regular dependency. The repository does not set a CSS transformer in
+`vite.config.ts`, so Vite uses its default PostCSS path and does not patch the package.
 
-- `lightningcss` 1.32.0 is a direct dependency of `@tailwindcss/node` 4.3.3, which `@tailwindcss/vite`
-  (used in `vite.config.ts`) depends on.
-- `lightningcss` 1.33.0 is a direct dependency of `vite` 8.3.5, the root `devDependencies` entry that
-  the build uses. Vite 8 declares it as a regular dependency, not as an optional peer. The same
-  1.33.0 is also linked as the optional peer of `vite` 6.4.5, the copy that `vite-node` 3.2.4 (a
-  dependency of `@react-router/dev`) uses.
-
-The repository does not set a CSS transformer in `vite.config.ts`, so Vite uses its default PostCSS
-path. Both versions are in the runtime image because the full `node_modules` tree is copied into it.
-The repository does not patch them. Every `lightningcss-*` platform package in the lockfile is
-MPL-2.0 and is pinned at both 1.32.0 and 1.33.0: `lightningcss-android-arm64`,
-`lightningcss-darwin-arm64`, `lightningcss-darwin-x64`, `lightningcss-freebsd-x64`,
-`lightningcss-linux-arm-gnueabihf`, `lightningcss-linux-arm64-gnu`, `lightningcss-linux-arm64-musl`,
-`lightningcss-linux-x64-gnu`, `lightningcss-linux-x64-musl`, `lightningcss-win32-arm64-msvc` and
-`lightningcss-win32-x64-msvc`.
+The 1.33.0 platform package that installs here is `lightningcss-linux-x64-gnu`, so it is in the
+runtime image along with `lightningcss` itself. The lockfile also pins a `lightningcss-*` package
+for every other target (android arm64, darwin arm64 and x64, freebsd x64, linux arm and arm64, linux
+x64 musl, win32 arm64 and x64); each is constrained to its own operating system, CPU or libc, so
+none of them install on this platform and none is in the image.
 
 MPL-2.0 section 3.2 applies to executable forms: when the image distributes the packages, their
 Source Code Form must also be made available, and recipients must be told how to obtain it. The

@@ -10,7 +10,12 @@ import { emitChange } from "~/lib/realtime/emit.server";
 import { TaskStatus } from "~/generated/prisma/enums";
 import { taskStatusLabel } from "~/components/tasks/labels";
 import { taskActionMetadata, TASK_STATUS_POLICY } from "~/domains/tasks/tasks.transitions";
+import { listComments } from "~/domains/comments/comments.queries.server";
+import { addComment } from "~/domains/comments/comments.mutations.server";
+import { commentCreateSchema } from "~/domains/comments/comments.schema";
+import { CommentThread } from "~/components/comments/comment-thread";
 import { formatDate } from "~/i18n/format";
+import { formDataToObject, safeParse } from "~/lib/validation.server";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { MobileRouteErrorBoundary as RouteErrorBoundary } from "~/components/mobile/mobile-route-error-boundary";
@@ -35,7 +40,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const locale = resolveLocale(request);
   const task = await getTask(params.id);
   if (!task) throw toErrorResponse(new NotFoundError(t(locale, "err.task.notFound")));
-  return { task, allowedActions: task.allowedActions, meId: user.id };
+  const comments = await listComments({ taskId: params.id });
+  return { task, comments, allowedActions: task.allowedActions, meId: user.id };
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
@@ -46,6 +52,12 @@ export async function action({ request, params }: Route.ActionArgs) {
   const task = await getTask(params.id);
   if (!task) throw toErrorResponse(new NotFoundError(t(locale, "err.task.notFound")));
   try {
+    if (intent === "comment") {
+      const result = safeParse(commentCreateSchema, formDataToObject(form), locale);
+      if (!result.success) return { ok: false, fieldErrors: result.fieldErrors };
+      await addComment(actor, { taskId: params.id }, result.data.comment);
+      return { ok: true };
+    }
     if (intent === "set-status") {
       const status = String(form.get("status") ?? "") as TaskStatus;
       if (!Object.values(TaskStatus).includes(status)) {
@@ -82,7 +94,7 @@ const QUICK_STATUSES: TaskStatus[] = [
   TaskStatus.DONE,
 ];
 
-export default function MobileTaskDetail({ loaderData }: Route.ComponentProps) {
+export default function MobileTaskDetail({ loaderData, actionData }: Route.ComponentProps) {
   const locale = useLocale();
   const { task, meId } = loaderData;
   const navigation = useNavigation();
@@ -174,6 +186,16 @@ export default function MobileTaskDetail({ loaderData }: Route.ComponentProps) {
           {t(locale, TASK_STATUS_POLICY.reasonKey)}
         </p>
       </section>
+
+      <CommentThread
+        mobile
+        thread={loaderData.comments}
+        error={
+          actionData && "fieldErrors" in actionData
+            ? actionData.fieldErrors?.comment?.[0]
+            : undefined
+        }
+      />
     </div>
   );
 }

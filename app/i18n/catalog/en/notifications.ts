@@ -17,6 +17,8 @@ export const notificationsEn = {
   "notifications.email.subject.TASK_DUE_SOON": "Due soon: {item}",
   "notifications.email.subject.BOOKING_CONFLICT": "Booking conflict: {item}",
   "notifications.email.subject.WARRANTY_EXPIRING": "Warranty expiring: {item}",
+  "notifications.type.COMMENT_ADDED": "New comment on “{title}”",
+  "notifications.email.subject.COMMENT_ADDED": "New comment: {item}",
   "notifications.email.more": "{title} and {count} more",
   "shell.notifications": "Notifications",
 } satisfies Record<keyof typeof notificationsDe, string>;
