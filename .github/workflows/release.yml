@@ -54,6 +54,30 @@ jobs:
           RELEASE_VERSION: ${{ inputs.version }}
           RELEASE_COMMIT: ${{ inputs.commit || github.sha }}
         run: python3 scripts/release.py
+      # THIRD_PARTY_NOTICES.md states a licence obligation per shipped package, so it
+      # goes stale the moment a dependency moves. It is checked here, on the release
+      # path, rather than on every pull request: a dependency bump is not wrong, only
+      # an image that ships without saying so. The tree is installed from the same
+      # base image, pnpm version and lockfile as the build stage below, because the
+      # document's numbers describe exactly that install; `notices.py` refuses to
+      # compare a tree installed for another platform.
+      - name: Verify the third-party inventory against the shipped tree
+        run: |
+          set -e
+          mkdir -p "$RUNNER_TEMP/inventory/scripts"
+          cp -r package.json pnpm-lock.yaml patches "$RUNNER_TEMP/inventory"
+          cp scripts/notices.py "$RUNNER_TEMP/inventory/scripts"
+          cp THIRD_PARTY_NOTICES.md "$RUNNER_TEMP/inventory"
+          docker run --rm --platform linux/amd64 -v "$RUNNER_TEMP/inventory:/w" -w /w \
+            node:22-bookworm-slim sh -c '
+              set -e
+              corepack enable && corepack prepare pnpm@10.26.2 --activate
+              CI=true pnpm install --frozen-lockfile >/dev/null
+              apt-get update -qq && apt-get install -y -qq python3 >/dev/null
+              python3 scripts/notices.py > /tmp/notices.log || { cat /tmp/notices.log; exit 1; }
+              cat /tmp/notices.log
+              ! grep -q "notices: skipped" /tmp/notices.log
+            '
       - name: Build the selected commit (linux/amd64 only)
         env:
           VERSION: ${{ steps.guard.outputs.version }}
