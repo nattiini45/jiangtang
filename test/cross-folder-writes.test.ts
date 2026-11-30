@@ -190,6 +190,7 @@ const FOLDERS: Record<string, readonly string[]> = {
     "EquipmentConnection",
     "EquipmentConnectionEnd",
   ],
+  "app/domains/comments": ["Comment"],
   "app/domains/locations": ["Location"],
   "app/domains/notes": ["Note"],
   "app/domains/notifications": ["Notification"],

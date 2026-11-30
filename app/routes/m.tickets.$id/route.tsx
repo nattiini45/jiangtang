@@ -15,6 +15,10 @@ import { getTicket } from "~/domains/tickets/tickets.queries.server";
 import { listAttachments } from "~/domains/attachments/attachments.queries.server";
 import { ticketTransitionSchema } from "~/domains/tickets/tickets.schema";
 import { transitionTicket } from "~/domains/tickets/tickets.mutations.server";
+import { listComments } from "~/domains/comments/comments.queries.server";
+import { addComment } from "~/domains/comments/comments.mutations.server";
+import { commentCreateSchema } from "~/domains/comments/comments.schema";
+import { CommentThread } from "~/components/comments/comment-thread";
 import { formatDateTime } from "~/i18n/format";
 import { ticketTypeLabel } from "~/components/tickets/labels";
 import { t as translate } from "~/i18n";
@@ -43,8 +47,11 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   await requireUser(request);
   const ticket = await getTicket(params.id);
   if (!ticket) throw toErrorResponse(new NotFoundError(tr("err.ticket.notFound")));
-  const attachments = await listAttachments({ ticketId: params.id });
-  return { ticket, attachments, allowedActions: ticket.allowedActions };
+  const [attachments, comments] = await Promise.all([
+    listAttachments({ ticketId: params.id }),
+    listComments({ ticketId: params.id }),
+  ]);
+  return { ticket, attachments, comments, allowedActions: ticket.allowedActions };
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
@@ -52,6 +59,16 @@ export async function action({ request, params }: Route.ActionArgs) {
   const id = params.id;
   const form = await request.formData();
   try {
+    if (form.get("_action") === "comment") {
+      const comment = safeParse(
+        commentCreateSchema,
+        formDataToObject(form),
+        resolveLocale(request),
+      );
+      if (!comment.success) return { fieldErrors: comment.fieldErrors };
+      await addComment(actor, { ticketId: id }, comment.data.comment);
+      return redirect(`/m/tickets/${id}`);
+    }
     const result = safeParse(
       ticketTransitionSchema,
       formDataToObject(form),
@@ -163,6 +180,16 @@ export default function MobileTicketDetail({ loaderData, actionData }: Route.Com
           </div>
         </section>
       ) : null}
+
+      <CommentThread
+        mobile
+        comments={loaderData.comments}
+        error={
+          actionData?.fieldErrors && "comment" in actionData.fieldErrors
+            ? actionData.fieldErrors.comment?.[0]
+            : undefined
+        }
+      />
 
       {/* Workflow transitions — large touch buttons for the legal moves. */}
       <section className="bg-card shadow-surface-2 flex flex-col gap-3 rounded-lg p-3">
