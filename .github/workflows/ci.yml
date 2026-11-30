@@ -18,8 +18,8 @@ concurrency:
 
 jobs:
   checks:
-    # ubuntu-24.04, not -latest: the 26.04 image lacks the font packages Playwright's
-    # `install --with-deps` resolves, so the browser step fails before any spec runs.
+    # ubuntu-24.04, kept level with the e2e job, where 26.04 is unusable: the image lacks
+    # the font packages Playwright's `install --with-deps` resolves.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
 
@@ -383,8 +383,8 @@ jobs:
     name: ci
     if: always()
     needs: [checks, e2e]
-    # ubuntu-24.04, not -latest: the 26.04 image lacks the font packages Playwright's
-    # `install --with-deps` resolves, so the browser step fails before any spec runs.
+    # ubuntu-24.04, kept level with the e2e job, where 26.04 is unusable: the image lacks
+    # the font packages Playwright's `install --with-deps` resolves.
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
