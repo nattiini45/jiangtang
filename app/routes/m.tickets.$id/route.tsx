@@ -183,7 +183,7 @@ export default function MobileTicketDetail({ loaderData, actionData }: Route.Com
 
       <CommentThread
         mobile
-        comments={loaderData.comments}
+        thread={loaderData.comments}
         error={
           actionData?.fieldErrors && "comment" in actionData.fieldErrors
             ? actionData.fieldErrors.comment?.[0]

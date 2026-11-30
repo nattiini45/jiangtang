@@ -499,7 +499,7 @@ export default function TaskDetail({ loaderData, actionData }: Route.ComponentPr
         </Form>
       </section>
 
-      <CommentThread comments={loaderData.comments} error={actionData?.fieldErrors?.comment?.[0]} />
+      <CommentThread thread={loaderData.comments} error={actionData?.fieldErrors?.comment?.[0]} />
 
       {/* Per-entity history */}
       <section className="bg-card shadow-surface-2 rounded-lg">

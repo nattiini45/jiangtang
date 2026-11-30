@@ -94,6 +94,14 @@ visitor can switch with the language control. Times are stored as UTC and displa
   entries count once in the day and week totals.
 - A capacity heatmap (demand vs. configured weekly capacity per person).
 
+## Comments
+
+- Tasks and tickets have a comment thread on their detail page, on desktop and on the phone:
+  author, time and plain text with line breaks kept and links clickable. Comments can't be edited
+  or deleted. A thread shows the latest 200 comments and says when older ones are hidden.
+- A new comment notifies the task's assignees, or the ticket's assignees and reporter, never its
+  author.
+
 ## Notifications
 
 - An in-app inbox for five kinds of notification: assigned to a task, task due soon, booking
