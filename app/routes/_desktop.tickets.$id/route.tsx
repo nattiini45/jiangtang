@@ -360,7 +360,7 @@ export default function TicketDetail({ loaderData, actionData }: Route.Component
         />
       </Card>
 
-      <CommentThread comments={loaderData.comments} error={actionData?.fieldErrors?.comment?.[0]} />
+      <CommentThread thread={loaderData.comments} error={actionData?.fieldErrors?.comment?.[0]} />
 
       {/* Per-entity history */}
       <Card>

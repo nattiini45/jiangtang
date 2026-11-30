@@ -189,7 +189,7 @@ export default function MobileTaskDetail({ loaderData, actionData }: Route.Compo
 
       <CommentThread
         mobile
-        comments={loaderData.comments}
+        thread={loaderData.comments}
         error={
           actionData && "fieldErrors" in actionData
             ? actionData.fieldErrors?.comment?.[0]
