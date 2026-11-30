@@ -713,6 +713,7 @@ describe("no migration, no fragment directory, no schema change", () => {
       "20261118130000_event_series",
       "20261118140000_mail_delivery",
       "20261127121600_notification_email_preferences",
+      "20261130120000_comments",
     ]);
     // The writer introduced no column: EquipmentModel is unchanged, and the only
     // new symbol is a function.

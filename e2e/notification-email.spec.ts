@@ -4,7 +4,7 @@ test("account email switches save and persist per notification type", async ({ p
   await page.goto("/account");
   const section = page.getByRole("region", { name: "E-Mail-Benachrichtigungen" });
   const switches = section.getByRole("switch");
-  await expect(switches).toHaveCount(4);
+  await expect(switches).toHaveCount(5);
   for (const control of await switches.all()) await expect(control).toBeChecked();
 
   const assignments = section.getByRole("switch", { name: "Aufgabenzuweisungen" });

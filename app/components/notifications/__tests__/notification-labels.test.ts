@@ -18,6 +18,7 @@ const PAYLOADS: Record<NotificationType, unknown> = {
     conflicts: [{ eventId: "ev-1", eventTitle: "GS Miete" }],
   },
   WARRANTY_EXPIRING: { name: "HDMI-Kabel 5m", warrantyExpiresAt: "2026-12-01T23:00:00.000Z" },
+  COMMENT_ADDED: { title: "Beamer-Vergleich" },
 };
 
 describe("notification type labels render fully in both locales", () => {

@@ -550,6 +550,7 @@ model User {
   timeEntriesCreated TimeEntry[]     @relation("TimeEntryCreatedBy")
   attachmentsCreated Attachment[]    @relation("AttachmentCreatedBy")
   notifications      Notification[]
+  comments           Comment[]       @relation("CommentAuthor")
   notificationEmailOptOuts NotificationType[] @default([])
 
   createdAt DateTime @default(now()) @db.Timestamptz(3)
@@ -563,6 +564,7 @@ enum NotificationType {
   TASK_DUE_SOON
   BOOKING_CONFLICT
   WARRANTY_EXPIRING
+  COMMENT_ADDED
 }
 
 /// One inbox row per recipient. Written in the same transaction as the triggering
@@ -715,6 +717,7 @@ model Ticket {
   assignees  User[]  @relation("Assignees")
 
   attachments Attachment[]
+  comments    Comment[]
 
   occurredAt   DateTime  @default(now()) @db.Timestamptz(3) // logical time (may be back-dated on import)
   resolvedAt   DateTime? @db.Timestamptz(3)
@@ -1290,6 +1293,7 @@ model Task {
   labels String[]
 
   assignees TaskAssignees[]
+  comments  Comment[]
 
   projectId String?
   // onDelete: SetNull — a task whose container project was retired is detached,
@@ -1627,4 +1631,22 @@ model MailDelivery {
 
   @@index([createdAt])
   @@index([kind, revision, status])
+}
+
+/// Discussion on a task or a ticket. Append-only; the comment_one_parent CHECK
+/// (hand-written in the migration) requires exactly one of taskId and ticketId.
+model Comment {
+  id        String   @id @default(cuid())
+  taskId    String?
+  task      Task?    @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  ticketId  String?
+  ticket    Ticket?  @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  // SetNull: a deleted account leaves its words in the thread, unattributed.
+  authorId  String?
+  author    User?    @relation("CommentAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  body      String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([taskId, createdAt])
+  @@index([ticketId, createdAt])
 }

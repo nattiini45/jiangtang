@@ -16,6 +16,8 @@ export const notificationsDe = {
   "notifications.email.subject.TASK_DUE_SOON": "Bald fällig: {item}",
   "notifications.email.subject.BOOKING_CONFLICT": "Buchungskonflikt: {item}",
   "notifications.email.subject.WARRANTY_EXPIRING": "Garantie läuft ab: {item}",
+  "notifications.type.COMMENT_ADDED": "Neuer Kommentar zu „{title}“",
+  "notifications.email.subject.COMMENT_ADDED": "Neuer Kommentar: {item}",
   "notifications.email.more": "{title} und {count} weitere",
   "shell.notifications": "Benachrichtigungen",
 };
