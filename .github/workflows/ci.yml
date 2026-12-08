@@ -139,7 +139,10 @@ jobs:
           set -euo pipefail
           # Same filter as the release refusal: CRITICAL with a published fix.
           jq -e '(.Results | type == "array")' "$SCAN" > /dev/null
-          count=$(jq '[.Results[]?.Vulnerabilities[]? | select(.Severity == "CRITICAL" and (.FixedVersion // "") != "")] | length' "$SCAN")
+          # The same package can appear in more than one result (the app tree
+          # and a tool shipped in the base image), so findings are deduplicated
+          # by what a reader has to act on.
+          count=$(jq '[.Results[]?.Vulnerabilities[]? | select(.Severity == "CRITICAL" and (.FixedVersion // "") != "")] | unique_by([.VulnerabilityID, .PkgName, .InstalledVersion]) | length' "$SCAN")
 
           {
             echo "## Image vulnerability scan"
@@ -152,6 +155,7 @@ jobs:
               jq -r '
                 [ .Results[]?.Vulnerabilities[]?
                   | select(.Severity == "CRITICAL" and (.FixedVersion // "") != "") ]
+                | unique_by([.VulnerabilityID, .PkgName, .InstalledVersion])
                 | sort_by(.PkgName, .VulnerabilityID)
                 | [ "| Package | Installed | Fixed in | Identifier |",
                     "| --- | --- | --- | --- |" ]
@@ -159,7 +163,9 @@ jobs:
                 | .[]' "$SCAN"
             fi
             echo
-            if [ "$REFUSE" = "true" ]; then
+            if [ "$count" -eq 0 ]; then
+              :
+            elif [ "$REFUSE" = "true" ]; then
               echo "This branch must not ship an image with a fixable CRITICAL. Update the dependency that introduced it, or the base image."
             else
               echo "Reported only: a pull request does not fail on this. The refusal runs on pushes to main and on the release path."
