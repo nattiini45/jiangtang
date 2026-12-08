@@ -5,12 +5,6 @@ FROM node:22-bookworm-slim AS base
 ENV PNPM_HOME=/pnpm
 ENV PATH=/pnpm:$PATH
 RUN corepack enable && corepack prepare pnpm@10.26.2 --activate
-# The npm bundled with Node 22 depends on `cross-spawn` 7.0.6, whose Windows
-# shim path has a command-injection advisory with a published fix. npm 11 no
-# longer depends on that package at all. Nothing in this image runs npm: pnpm
-# builds and the app starts through tsx, so this only replaces the copy the
-# runtime image would otherwise ship.
-RUN npm install -g npm@11.21.3 && npm cache clean --force
 WORKDIR /app
 
 # Build: full deps → generate the Prisma client (offline) → react-router build.
