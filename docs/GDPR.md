@@ -52,7 +52,7 @@ permissions. These application controls do not hide data from a database operato
 | `User` | name, email, initials, role, active flag, weekly capacity, optional image URL | `prisma/schema.prisma` |
 | `Session` | IP address, user agent, expiry | `prisma/schema.prisma` |
 | `Account` | password hash; provider tokens if an external identity provider is configured | `prisma/schema.prisma` |
-| `Invitation` | invited email, name, initials, role, inviter reference, creation/expiry/acceptance/revocation timestamps, and only a SHA-256 token hash; links expire after 7 days | `app/domains/auth/users.queries.server.ts` |
+| `Invitation` | invited email, name, initials, role, inviter reference, creation/expiry/acceptance/revocation timestamps, and only a SHA-256 token hash; links expire after 7 days, and unaccepted invitations are deleted 90 days after expiry or revocation | `app/domains/auth/users.queries.server.ts` |
 | `Verification` | password reset link: user id and a hash of the token, expires after 1 day; legacy invitation payloads are preserved during the invitation-management upgrade | `app/domains/auth/password-reset.server.ts`, `prisma/migrations/20261110203000_invitations/migration.sql` |
 | Tickets, tasks, notes, projects, time entries | free text written by users, plus reporter/assignee/author/lead references | `prisma/schema.prisma` |
 | `Comment` | free text written by users about a task or ticket, author reference and time; kept after erasure with the author pointing at the deactivated user, deleted with its task or ticket | `prisma/schema.prisma`, `app/domains/comments/` |
@@ -163,11 +163,16 @@ It never changes the audit log. Each category is deleted independently:
 
 - Sessions and verifications (including legacy invitation and reset tokens) are deleted when
   `expiresAt` is at or before the sweep time.
-- Invitation history is not automatically pruned: accepted, expired, revoked and superseded
-  invitations remain visible to admins until account pseudonymization or operator deletion.
-  The seven-day link lifetime is not a data-retention period. For an invitee who never creates
-  an account, the operator must delete the invitation record according to their retention policy.
-  New invitation links are stored only as hashes, and acceptance does not verify the email address.
+- An invitation that was never accepted is deleted 90 days after it expired or was revoked,
+  whichever applies (expiry when it was never revoked). The invited name and address go with it.
+  An accepted invitation stays until its account is erased or pseudonymized. The activity log keeps
+  the invite, re-issue and revoke entries for the activity retention period, like every other
+  record. The seven-day link lifetime is not a retention period.
+- An address holds at most one open invitation. Creating a second one while an invitation for the
+  address is pending or expired is refused (re-issue the existing one instead); after a revoke, a
+  new invitation can be created. Accepting an invitation revokes every other open invitation for
+  the same address, legacy links included, in the same transaction, and logs each revocation.
+  Invitation links are stored only as hashes, and acceptance does not verify the email address.
 - Read notifications are deleted when `readAt` is strictly older than 90 days. Unread
   notifications are not pruned.
 - Completed calendar outbox rows (`SENT` and `SUPERSEDED`) are deleted when `processedAt` is

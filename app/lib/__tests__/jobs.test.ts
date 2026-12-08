@@ -55,6 +55,7 @@ it("schedules the lifecycle sweep and persists a boot run and its result", async
             outbox: expect.any(Number),
             notifications: expect.any(Number),
             mail: expect.any(Number),
+            invitations: expect.any(Number),
           },
         }),
       );

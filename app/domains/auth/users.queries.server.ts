@@ -109,10 +109,14 @@ export async function createInvite(input: InviteInput, actor: AuditActor): Promi
         initials: [tr("places.err.invite.initialsTaken", { initials: input.initials })],
       });
     }
-    await tx.invitation.updateMany({
-      where: { email: input.email, acceptedAt: null, revokedAt: null },
-      data: { revokedAt: new Date(), tokenHash: null },
+    const open = await tx.invitation.count({
+      where: {
+        email: { equals: input.email, mode: "insensitive" },
+        acceptedAt: null,
+        revokedAt: null,
+      },
     });
+    if (open > 0) throw new ValidationError({ email: [tr("places.err.invite.openExists")] });
     await tx.verification.deleteMany({
       where: { identifier: { equals: input.email, mode: "insensitive" } },
     });
@@ -290,6 +294,34 @@ export async function acceptInvite(
         data: { acceptedAt: new Date(), tokenHash: null },
       });
       await tx.verification.deleteMany({ where: { id: invite.id } });
+      const others = await tx.invitation.findMany({
+        where: {
+          id: { not: invite.id },
+          email: { equals: email, mode: "insensitive" },
+          acceptedAt: null,
+          revokedAt: null,
+        },
+        select: { id: true },
+      });
+      if (others.length) {
+        const ids = others.map((row) => row.id);
+        await tx.invitation.updateMany({
+          where: { id: { in: ids } },
+          data: { revokedAt: new Date(), tokenHash: null },
+        });
+        await tx.verification.deleteMany({ where: { id: { in: ids } } });
+      }
+      await tx.verification.deleteMany({
+        where: { identifier: { equals: email, mode: "insensitive" } },
+      });
+      for (const other of others) {
+        await audit({
+          action: "InvitationRevoked",
+          entityType: "user",
+          entityId: email,
+          data: { invitationId: other.id, supersededBy: invite.id },
+        });
+      }
       await audit({
         action: "InviteAccepted",
         entityType: "user",
