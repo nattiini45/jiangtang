@@ -120,6 +120,8 @@ export const errorsPlacesDe = {
   "places.err.reset.noAccount": "Kein aktives Konto mit dieser E-Mail-Adresse.",
   "places.err.reset.inactive":
     "Das Konto ist deaktiviert. Aktiviere es, bevor du einen Link zum Zurücksetzen erstellst.",
+  "places.err.invite.openExists":
+    "Für diese Adresse gibt es schon eine offene Einladung. Sende sie in der Einladungsliste erneut.",
   "places.err.invite.emailTaken": "Für diese E-Mail-Adresse gibt es bereits ein Konto.",
   "places.err.invite.initialsTaken": "Die Initialen {initials} sind bereits vergeben.",
   "places.err.invite.acceptEmailTaken":

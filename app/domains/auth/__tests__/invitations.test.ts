@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterAll, describe, expect, it } from "vitest";
 import { db } from "~/lib/db.server";
+import { pruneStaleInvitations } from "~/domains/auth/auth.retention.server";
 import {
   acceptInvite,
   changeInvitation,
@@ -32,7 +33,9 @@ afterAll(async () => {
   const users = { email: { in: emails } };
   await db.account.deleteMany({ where: { user: users } });
   await db.user.deleteMany({ where: users });
-  await db.invitation.deleteMany({ where: { email: { in: emails } } });
+  await db.invitation.deleteMany({
+    where: { email: { in: [...emails, ...emails.map((e) => e.toUpperCase())] } },
+  });
   await db.verification.deleteMany({ where: { identifier: { in: emails } } });
 });
 
@@ -107,15 +110,85 @@ describe("invitation lifecycle", () => {
     expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
   });
 
-  it("a new invitation supersedes older links without losing their history", async () => {
-    const { token, record } = await invite();
-    const fresh = await createInvite(
-      { email: record.email, name: "Replacement", initials: record.initials, role: "ADMIN" },
-      actor,
+  it("refuses a second invitation while one is pending, and allows one after revoke", async () => {
+    const { record } = await invite();
+    const again = () =>
+      createInvite(
+        { email: record.email, name: "Replacement", initials: record.initials, role: "ADMIN" },
+        actor,
+      );
+    await expect(again()).rejects.toMatchObject({
+      fieldErrors: { email: [expect.stringMatching(/offene Einladung/)] },
+    });
+    await changeInvitation(record.id, "revoke", actor);
+    expect(await resolveInvite(await again())).toMatchObject({ role: "ADMIN" });
+  });
+
+  it("refuses a second invitation while the first is expired", async () => {
+    const { record } = await invite();
+    await db.invitation.update({
+      where: { id: record.id },
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    });
+    await expect(
+      createInvite(
+        { email: record.email, name: "Again", initials: record.initials, role: "MEMBER" },
+        actor,
+      ),
+    ).rejects.toMatchObject({ fieldErrors: { email: expect.any(Array) } });
+  });
+
+  it("accepting one invitation revokes the other open ones for the same address", async () => {
+    const { record } = await invite();
+    const other = await db.invitation.create({
+      data: {
+        email: record.email.toUpperCase(),
+        name: "Second",
+        initials: "ZVQ",
+        role: "MEMBER",
+        tokenHash: "f".repeat(64),
+        expiresAt: new Date(Date.now() - 1000),
+      },
+    });
+    const legacy = await db.verification.create({
+      data: { identifier: record.email, value: "{}", expiresAt: new Date(Date.now() + 60000) },
+    });
+    const user = await acceptInvite(record, "a-valid-password-1");
+    const row = await db.invitation.findUniqueOrThrow({ where: { id: other.id } });
+    expect(row.revokedAt).toBeInstanceOf(Date);
+    expect(row.tokenHash).toBeNull();
+    expect(await db.verification.findUnique({ where: { id: legacy.id } })).toBeNull();
+    expect(
+      await db.activityLog.count({
+        where: { action: "InvitationRevoked", entityId: record.email, actorId: user.id },
+      }),
+    ).toBe(1);
+    await expect(changeInvitation(other.id, "reissue", actor)).rejects.toThrow();
+  });
+
+  it("the retention sweep deletes expired and revoked invitations after 90 days only", async () => {
+    const day = 86_400_000;
+    const now = new Date("2070-06-01T00:00:00Z");
+    const old = new Date(now.getTime() - 91 * day);
+    const recent = new Date(now.getTime() - 89 * day);
+    const email = `${prefix}-sweep@example.test`;
+    emails.push(email);
+    const base = { email, name: "Sweep", initials: "ZVS", role: "MEMBER" as const };
+    const make = (data: object) =>
+      db.invitation.create({ data: { ...base, expiresAt: now, ...data } });
+    const gone = [await make({ expiresAt: old }), await make({ expiresAt: now, revokedAt: old })];
+    const kept = [
+      await make({ expiresAt: recent }),
+      await make({ expiresAt: old, revokedAt: recent }),
+      await make({ expiresAt: old, acceptedAt: old }),
+      await make({ expiresAt: new Date(now.getTime() + day) }),
+    ];
+    expect(await pruneStaleInvitations(new Date(now.getTime() - 90 * day))).toBeGreaterThanOrEqual(
+      2,
     );
-    await expect(resolveInvite(token)).rejects.toThrow();
-    expect(await resolveInvite(fresh)).toMatchObject({ role: "ADMIN" });
-    expect((await listInvitations()).find((row) => row.id === record.id)?.state).toBe("revoked");
+    const left = await db.invitation.findMany({ where: { email }, select: { id: true } });
+    expect(left.map((row) => row.id).sort()).toEqual(kept.map((row) => row.id).sort());
+    expect(gone.every((row) => !left.some((l) => l.id === row.id))).toBe(true);
   });
 
   it("imports legacy links without changing the previous release's Verification storage", async () => {

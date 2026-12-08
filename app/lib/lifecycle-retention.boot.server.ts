@@ -3,6 +3,7 @@ import { pruneMailDeliveries } from "~/domains/mail/mail.server";
 import {
   pruneExpiredSessions,
   pruneExpiredVerifications,
+  pruneStaleInvitations,
 } from "~/domains/auth/auth.retention.server";
 import { pruneReadNotifications } from "~/domains/notifications/notifications.mutations.server";
 import { pruneCompletedCalendarOutbox } from "~/lib/calendar/retention.server";
@@ -16,12 +17,14 @@ const QUEUE = "lifecycle-retention";
 export async function pruneLifecycleData(now = new Date()) {
   const outboxCutoff = new Date(now.getTime() - 30 * DAY_MS);
   const notificationCutoff = new Date(now.getTime() - 90 * DAY_MS);
+  const invitationCutoff = new Date(now.getTime() - 90 * DAY_MS);
   const categories = [
     ["sessions", () => pruneExpiredSessions(now)],
     ["verifications", () => pruneExpiredVerifications(now)],
     ["outbox", () => pruneCompletedCalendarOutbox(outboxCutoff)],
     ["notifications", () => pruneReadNotifications(notificationCutoff)],
     ["mail", () => pruneMailDeliveries(now)],
+    ["invitations", () => pruneStaleInvitations(invitationCutoff)],
   ] as const;
 
   const deleted: Record<string, number> = {};

@@ -108,6 +108,8 @@ export const errorsPlacesEn = {
   "places.err.reset.noAccount": "There is no active account with this email address.",
   "places.err.reset.inactive":
     "This account is deactivated. Activate it before creating a reset link.",
+  "places.err.invite.openExists":
+    "This address already has an open invitation. Re-issue it from the invitation list instead.",
   "places.err.invite.emailTaken": "An account with this email address already exists.",
   "places.err.invite.initialsTaken": "The initials {initials} are already taken.",
   "places.err.invite.acceptEmailTaken":
