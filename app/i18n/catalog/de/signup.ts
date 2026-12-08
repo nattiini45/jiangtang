@@ -5,6 +5,7 @@ export const signupDe = {
   "signup.err.tooMany": "Zu viele Anfragen. Bitte versuche es später noch einmal.",
   "signup.err.linkInvalid": "Dieser Bestätigungslink ist ungültig oder abgelaufen.",
   "signup.err.notFound": "Diese Zugangsanfrage gibt es nicht mehr.",
+  "signup.err.adminOnly": "Nur aktive Admins können über Zugangsanfragen entscheiden.",
   "signup.err.decided": "Über diese Anfrage wurde schon entschieden.",
   "signup.err.initials":
     "Für diese Person waren keine freien Initialen zu finden. Lade sie bitte von Hand ein.",

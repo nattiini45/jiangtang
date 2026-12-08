@@ -124,6 +124,22 @@ describe("sign-up policy", () => {
     ).rejects.toMatchObject({ fieldErrors: { defaultRole: expect.any(Array) } });
   });
 
+  it("refuses request access while e-mail isn't working", async () => {
+    vi.stubEnv("BETTER_AUTH_URL", "");
+    try {
+      await expect(
+        saveSignupPolicy(actor, {
+          mode: "request",
+          domains: [domain],
+          defaultRole: "MEMBER",
+          neverAdmin: false,
+        }),
+      ).rejects.toMatchObject({ fieldErrors: { mode: expect.any(Array) } });
+    } finally {
+      vi.stubEnv("BETTER_AUTH_URL", "http://localhost:3100");
+    }
+  });
+
   it("refuses an admin invitation while new accounts are never admins", async () => {
     await saveSignupPolicy(actor, {
       mode: "invite",
@@ -151,6 +167,9 @@ describe("request access", () => {
     ).rejects.toMatchObject({ fieldErrors: { email: expect.any(Array) } });
     await requestAccess({ name: "Mira Testfeld", email, note: "Evening shows" }, request());
     expect(await listAccessRequests()).not.toContainEqual(expect.objectContaining({ email }));
+    await expect(
+      requestAccess({ name: "Mira", email: `two@${email}` }, request()),
+    ).rejects.toMatchObject({ issues: expect.any(Array) });
     const token = await mailedToken(email);
     await verifyAccessRequest(token);
     await expect(verifyAccessRequest(token)).rejects.toThrow();
@@ -168,9 +187,15 @@ describe("request access", () => {
       defaultRole: "MEMBER",
       neverAdmin: true,
     });
+    const member = await db.user.create({
+      data: { email: address("member"), name: "Synthetic Member", initials: "ZQM" },
+    });
+    await expect(
+      decideAccessRequest(queued.id, "approve", { id: member.id, ...actor }, request()),
+    ).rejects.toMatchObject({ formErrors: [expect.any(String)] });
     expect(
       await decideAccessRequest(queued.id, "approve", { id: adminId, ...actor }, request()),
-    ).toBe("approved");
+    ).toEqual({ decision: "approved", mailed: true });
     await expect(
       decideAccessRequest(queued.id, "decline", { id: adminId, ...actor }, request()),
     ).rejects.toThrow();
@@ -204,9 +229,11 @@ describe("request access", () => {
     const row = (await listAccessRequests()).find((r) => r.email === email)!;
     await requestAccess({ name: "Jon again", email }, request());
     expect(await db.accessRequest.count({ where: { email } })).toBe(1);
-    expect(await decideAccessRequest(row.id, "decline", { id: adminId, ...actor }, request())).toBe(
-      "declined",
-    );
+    expect(
+      await decideAccessRequest(row.id, "decline", { id: adminId, ...actor }, request()),
+    ).toEqual({
+      decision: "declined",
+    });
     expect(await db.invitation.count({ where: { email } })).toBe(0);
   });
 

@@ -8,6 +8,10 @@ import {
   getSignupPolicy,
   newAccountRole,
 } from "~/domains/auth/signup-policy.server";
+import {
+  accessRequestSchema,
+  type AccessRequestInput,
+} from "~/domains/auth/access-requests.schema";
 import { findInviteClash, insertInvite } from "~/domains/auth/users.queries.server";
 import {
   createNotificationInTx,
@@ -26,12 +30,6 @@ const VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const requestThrottle = createLoginThrottle({ maxEmailFailures: 3, maxIpFailures: 10 });
 
-export interface AccessRequestInput {
-  name: string;
-  email: string;
-  note?: string | null;
-}
-
 function tokenHash(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
@@ -44,7 +42,8 @@ function tokenHash(token: string) {
 export async function requestAccess(input: AccessRequestInput, request: Request) {
   const policy = await effectiveSignupPolicy();
   if (policy.mode !== "request") throw new NotFoundError(tr("signup.err.closed"));
-  const email = input.email.trim().toLowerCase();
+  input = accessRequestSchema.parse(input);
+  const email = input.email;
   if (!emailDomainAllowed(policy, email)) {
     throw new ValidationError({ email: [tr("signup.err.domain")] });
   }
@@ -204,9 +203,16 @@ export async function decideAccessRequest(
     if (!row.verifiedAt || row.approvedAt || row.declinedAt) {
       throw new ValidationError({}, [tr("signup.err.decided")]);
     }
-    const decidedById = actor.id
-      ? ((await tx.user.findUnique({ where: { id: actor.id }, select: { id: true } }))?.id ?? null)
+    const decider = actor.id
+      ? await tx.user.findUnique({
+          where: { id: actor.id },
+          select: { id: true, role: true, isActive: true },
+        })
       : null;
+    if (decider?.role !== "ADMIN" || !decider.isActive) {
+      throw new ValidationError({}, [tr("signup.err.adminOnly")]);
+    }
+    const decidedById = decider.id;
     if (decision === "decline") {
       await tx.accessRequest.update({
         where: { id },
@@ -244,9 +250,9 @@ export async function decideAccessRequest(
     });
     return { token, email: row.email, expiresAt: invitation.expiresAt };
   });
-  await markEntityNotificationsRead(NotificationType.ACCESS_REQUESTED, id);
-  if (result) await sendInviteEmail({ ...result, request });
-  return result ? "approved" : "declined";
+  const mailed = result ? await sendInviteEmail({ ...result, request }) : false;
+  await markEntityNotificationsRead(NotificationType.ACCESS_REQUESTED, id).catch(() => undefined);
+  return result ? { decision: "approved" as const, mailed } : { decision: "declined" as const };
 }
 
 /** Unconfirmed requests go when their link expires; decided ones 90 days after the decision. */

@@ -6,6 +6,7 @@ export const signupEn = {
   "signup.err.tooMany": "Too many requests. Please try again later.",
   "signup.err.linkInvalid": "This confirmation link is invalid or has expired.",
   "signup.err.notFound": "This access request no longer exists.",
+  "signup.err.adminOnly": "Only active admins can decide on access requests.",
   "signup.err.decided": "This request has already been decided.",
   "signup.err.initials": "No free initials were found for this person. Please invite them by hand.",
   "signup.err.mailRequired":

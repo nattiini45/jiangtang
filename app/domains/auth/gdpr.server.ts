@@ -86,6 +86,10 @@ export async function pseudonymizeUser(
       where: { email: { equals: user.email, mode: "insensitive" } },
     });
     await tx.invitation.updateMany({ where: { invitedById: userId }, data: { invitedById: null } });
+    await tx.accessRequest.updateMany({
+      where: { decidedById: userId },
+      data: { decidedById: null },
+    });
     await tx.accessRequest.deleteMany({
       where: { email: { equals: user.email, mode: "insensitive" } },
     });

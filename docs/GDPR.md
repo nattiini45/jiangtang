@@ -177,7 +177,10 @@ It never changes the audit log. Each category is deleted independently:
 - An access request that was never confirmed is deleted once its 24-hour link expires. A confirmed
   request waits in the approval queue until an admin decides; approved and declined requests are
   deleted 90 days after the decision. Approval creates an ordinary invitation, which then follows
-  the invitation rules above. Erasing an account deletes every access request for its address.
+  the invitation rules above. A confirmed request that nobody decides stays in the queue until an
+  admin approves or declines it. Erasing an account deletes every access request for its address.
+  The activity log keeps the request, confirmation and decision entries (with the name and address)
+  for the activity retention period, like the invitation entries.
 - Read notifications are deleted when `readAt` is strictly older than 90 days. Unread
   notifications are not pruned.
 - Completed calendar outbox rows (`SENT` and `SUPERSEDED`) are deleted when `processedAt` is
