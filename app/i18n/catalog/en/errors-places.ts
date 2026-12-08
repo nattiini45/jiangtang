@@ -2,6 +2,8 @@ import type { errorsPlacesDe } from "../de/errors-places";
 
 /** English twin of `errors-places.ts` (de): same keys, product English. */
 export const errorsPlacesEn = {
+  "places.err.invite.neverAdmin":
+    "New accounts can't be admins while the sign-up policy says so. Invite as a member and promote later.",
   // shared field messages
   "places.err.name.required": "Name is required.",
   "places.err.number.positive": "Must be a positive number.",

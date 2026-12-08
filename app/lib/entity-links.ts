@@ -41,6 +41,8 @@ export function entityHref(entityType: EntityType | string, ref: EntityRef): str
       return ref.slug ? `/rooms/${ref.slug}` : null;
     case "user":
       return `/admin/users/${ref.id}`;
+    case "accessRequest":
+      return "/admin/sign-up";
     default:
       return null;
   }

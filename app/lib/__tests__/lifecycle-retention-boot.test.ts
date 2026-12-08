@@ -2,19 +2,24 @@ import type { Express } from "express";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BootContext } from "~/server/boot";
 
-const { sessions, verifications, outbox, notifications, mail, invitations } = vi.hoisted(() => ({
-  sessions: vi.fn(),
-  verifications: vi.fn(),
-  outbox: vi.fn(),
-  notifications: vi.fn(),
-  mail: vi.fn(),
-  invitations: vi.fn(),
-}));
+const { sessions, verifications, outbox, notifications, mail, invitations, accessRequests } =
+  vi.hoisted(() => ({
+    sessions: vi.fn(),
+    verifications: vi.fn(),
+    outbox: vi.fn(),
+    notifications: vi.fn(),
+    mail: vi.fn(),
+    invitations: vi.fn(),
+    accessRequests: vi.fn(),
+  }));
 vi.mock("~/domains/mail/mail.server", () => ({ pruneMailDeliveries: mail }));
 vi.mock("~/domains/auth/auth.retention.server", () => ({
   pruneExpiredSessions: sessions,
   pruneExpiredVerifications: verifications,
   pruneStaleInvitations: invitations,
+}));
+vi.mock("~/domains/auth/access-requests.server", () => ({
+  pruneAccessRequests: accessRequests,
 }));
 vi.mock("~/domains/notifications/notifications.mutations.server", () => ({
   pruneReadNotifications: notifications,
@@ -37,6 +42,7 @@ beforeEach(() => {
   outbox.mockResolvedValue(0);
   mail.mockResolvedValue(0);
   invitations.mockResolvedValue(0);
+  accessRequests.mockResolvedValue(0);
   vi.spyOn(console, "log").mockImplementation(() => undefined);
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
@@ -56,12 +62,14 @@ describe("lifecycle retention job", () => {
       outbox: 0,
       mail: 0,
       invitations: 0,
+      accessRequests: 0,
     });
     expect(sessions).toHaveBeenCalledExactlyOnceWith(NOW);
     expect(verifications).toHaveBeenCalledExactlyOnceWith(NOW);
     expect(notifications).toHaveBeenCalledExactlyOnceWith(new Date(NOW.getTime() - 90 * DAY));
     expect(outbox).toHaveBeenCalledExactlyOnceWith(new Date(NOW.getTime() - 30 * DAY));
     expect(invitations).toHaveBeenCalledExactlyOnceWith(new Date(NOW.getTime() - 90 * DAY));
+    expect(accessRequests).toHaveBeenCalledExactlyOnceWith(NOW);
     sessions.mockResolvedValueOnce(2);
     const tomorrow = new Date(NOW.getTime() + DAY);
     expect(await pruneLifecycleData(tomorrow)).toMatchObject({ sessions: 2 });
@@ -70,10 +78,26 @@ describe("lifecycle retention job", () => {
     expect(console.log).toHaveBeenCalledExactlyOnceWith("[lifecycle-retention] pruned 2 sessions");
   });
 
-  it.each(["sessions", "verifications", "outbox", "notifications", "mail", "invitations"] as const)(
+  it.each([
+    "sessions",
+    "verifications",
+    "outbox",
+    "notifications",
+    "mail",
+    "invitations",
+    "accessRequests",
+  ] as const)(
     "recovers after a %s failure and still attempts the other categories",
     async (category) => {
-      const mocks = { sessions, verifications, outbox, notifications, mail, invitations };
+      const mocks = {
+        sessions,
+        verifications,
+        outbox,
+        notifications,
+        mail,
+        invitations,
+        accessRequests,
+      };
       mocks[category].mockRejectedValueOnce(new Error("synthetic private details"));
       await expect(pruneLifecycleData(NOW)).rejects.toThrow(
         `Lifecycle cleanup failed: ${category}`,

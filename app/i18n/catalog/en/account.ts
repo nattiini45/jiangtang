@@ -1,6 +1,7 @@
 import type { accountDe } from "../de/account";
 
 export const accountEn = {
+  "account.notificationEmail.ACCESS_REQUESTED": "New access requests",
   "account.meta": "My account · Jiangtang",
   "account.title": "My account",
   "account.subtitle": "Your details and your password.",

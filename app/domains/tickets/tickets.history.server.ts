@@ -59,6 +59,7 @@ export const ENTITY_TYPE = {
   notification: "notification",
   calendarOutbox: "calendarOutbox",
   setting: "setting",
+  accessRequest: "accessRequest",
 } as const satisfies Record<string, EntityType>;
 
 /** `inventoryItem` → `inventory-item`; every other member keys as itself. */

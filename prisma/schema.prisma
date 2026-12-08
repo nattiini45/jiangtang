@@ -535,6 +535,7 @@ model User {
   twoFactor       TwoFactor?
   personalAccessTokens PersonalAccessToken[]
   invitations Invitation[]
+  decidedAccessRequests AccessRequest[]
 
   // Workspace-domain back-references. Named because several
   // models point at User from more than one field.
@@ -565,6 +566,7 @@ enum NotificationType {
   BOOKING_CONFLICT
   WARRANTY_EXPIRING
   COMMENT_ADDED
+  ACCESS_REQUESTED
 }
 
 /// One inbox row per recipient. Written in the same transaction as the triggering
@@ -677,6 +679,27 @@ model Invitation {
   revokedAt   DateTime? @db.Timestamptz(3)
 
   @@index([email])
+}
+
+/// A public request for an account. The address is verified first; only then
+/// does it reach the approval queue. Approval issues an ordinary invitation.
+model AccessRequest {
+  id           String    @id @default(cuid())
+  email        String
+  name         String
+  note         String?
+  tokenHash    String?   @unique @db.Char(64)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  expiresAt    DateTime  @db.Timestamptz(3)
+  verifiedAt   DateTime? @db.Timestamptz(3)
+  approvedAt   DateTime? @db.Timestamptz(3)
+  declinedAt   DateTime? @db.Timestamptz(3)
+  decidedById  String?
+  decidedBy    User?     @relation(fields: [decidedById], references: [id], onDelete: SetNull)
+  invitationId String?
+
+  @@index([email])
+  @@index([verifiedAt, approvedAt, declinedAt])
 }
 
 // ── Tickets / work items ─────────────────────────────────────────────────────

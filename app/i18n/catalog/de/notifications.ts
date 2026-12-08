@@ -1,5 +1,7 @@
 /** In-app notification inbox: header bell, inbox page, trigger labels. */
 export const notificationsDe = {
+  "notifications.type.ACCESS_REQUESTED": "{title} fragt Zugang an",
+  "notifications.email.subject.ACCESS_REQUESTED": "Zugangsanfrage: {item}",
   "notifications.meta.list": "Benachrichtigungen · Jiangtang",
   "notifications.title": "Benachrichtigungen",
   "notifications.subtitle": "Zuweisungen, Fälligkeiten, Buchungskonflikte, Garantieabläufe.",

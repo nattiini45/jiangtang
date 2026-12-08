@@ -32,6 +32,7 @@ import { mobileDetailsDe } from "./catalog/de/mobile-details";
 import { mcpDe } from "./catalog/de/mcp";
 import { notificationsDe } from "./catalog/de/notifications";
 import { commentsDe } from "./catalog/de/comments";
+import { signupDe } from "./catalog/de/signup";
 import { roomsDe } from "./catalog/de/rooms";
 import { searchDe } from "./catalog/de/search";
 import { shellDe } from "./catalog/de/shell";
@@ -66,6 +67,7 @@ import { mobileDetailsEn } from "./catalog/en/mobile-details";
 import { mcpEn } from "./catalog/en/mcp";
 import { notificationsEn } from "./catalog/en/notifications";
 import { commentsEn } from "./catalog/en/comments";
+import { signupEn } from "./catalog/en/signup";
 import { roomsEn } from "./catalog/en/rooms";
 import { searchEn } from "./catalog/en/search";
 import { shellEn } from "./catalog/en/shell";
@@ -111,6 +113,7 @@ const de = {
   ...mcpDe,
   ...notificationsDe,
   ...commentsDe,
+  ...signupDe,
   ...roomsDe,
   ...searchDe,
   ...shellDe,
@@ -150,6 +153,7 @@ const en = {
   ...mcpEn,
   ...notificationsEn,
   ...commentsEn,
+  ...signupEn,
   ...roomsEn,
   ...searchEn,
   ...shellEn,

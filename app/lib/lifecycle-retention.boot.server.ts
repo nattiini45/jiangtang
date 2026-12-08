@@ -5,6 +5,7 @@ import {
   pruneExpiredVerifications,
   pruneStaleInvitations,
 } from "~/domains/auth/auth.retention.server";
+import { pruneAccessRequests } from "~/domains/auth/access-requests.server";
 import { pruneReadNotifications } from "~/domains/notifications/notifications.mutations.server";
 import { pruneCompletedCalendarOutbox } from "~/lib/calendar/retention.server";
 import { getJobQueue } from "~/lib/jobs.server";
@@ -25,6 +26,7 @@ export async function pruneLifecycleData(now = new Date()) {
     ["notifications", () => pruneReadNotifications(notificationCutoff)],
     ["mail", () => pruneMailDeliveries(now)],
     ["invitations", () => pruneStaleInvitations(invitationCutoff)],
+    ["accessRequests", () => pruneAccessRequests(now)],
   ] as const;
 
   const deleted: Record<string, number> = {};
