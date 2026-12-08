@@ -86,6 +86,9 @@ export async function pseudonymizeUser(
       where: { email: { equals: user.email, mode: "insensitive" } },
     });
     await tx.invitation.updateMany({ where: { invitedById: userId }, data: { invitedById: null } });
+    await tx.accessRequest.deleteMany({
+      where: { email: { equals: user.email, mode: "insensitive" } },
+    });
     const revokedTokenCount = await revokeUserPersonalAccessTokens(
       tx,
       audit,

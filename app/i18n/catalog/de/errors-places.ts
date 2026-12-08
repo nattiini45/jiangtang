@@ -7,6 +7,8 @@
  * translate at the parse edge; server code uses `tr(...)` at throw time.
  */
 export const errorsPlacesDe = {
+  "places.err.invite.neverAdmin":
+    "Neue Konten dürfen laut Registrierungsregeln keine Admins sein. Lade als Mitglied ein und befördere später.",
   // shared field messages
   "places.err.name.required": "Name ist erforderlich.",
   "places.err.number.positive": "Muss eine positive Zahl sein.",

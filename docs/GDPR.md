@@ -53,6 +53,7 @@ permissions. These application controls do not hide data from a database operato
 | `Session` | IP address, user agent, expiry | `prisma/schema.prisma` |
 | `Account` | password hash; provider tokens if an external identity provider is configured | `prisma/schema.prisma` |
 | `Invitation` | invited email, name, initials, role, inviter reference, creation/expiry/acceptance/revocation timestamps, and only a SHA-256 token hash; links expire after 7 days, and unaccepted invitations are deleted 90 days after expiry or revocation | `app/domains/auth/users.queries.server.ts` |
+| `AccessRequest` | name, email and optional note someone entered on the public request-access form, a SHA-256 hash of the confirmation link, creation/expiry/confirmation/decision timestamps and the deciding admin; unconfirmed requests are deleted when the link expires (24 hours), decided ones 90 days after the decision | `app/domains/auth/access-requests.server.ts` |
 | `Verification` | password reset link: user id and a hash of the token, expires after 1 day; legacy invitation payloads are preserved during the invitation-management upgrade | `app/domains/auth/password-reset.server.ts`, `prisma/migrations/20261110203000_invitations/migration.sql` |
 | Tickets, tasks, notes, projects, time entries | free text written by users, plus reporter/assignee/author/lead references | `prisma/schema.prisma` |
 | `Comment` | free text written by users about a task or ticket, author reference and time; kept after erasure with the author pointing at the deactivated user, deleted with its task or ticket | `prisma/schema.prisma`, `app/domains/comments/` |
@@ -173,6 +174,10 @@ It never changes the audit log. Each category is deleted independently:
   new invitation can be created. Accepting an invitation revokes every other open invitation for
   the same address, legacy links included, in the same transaction, and logs each revocation.
   Invitation links are stored only as hashes, and acceptance does not verify the email address.
+- An access request that was never confirmed is deleted once its 24-hour link expires. A confirmed
+  request waits in the approval queue until an admin decides; approved and declined requests are
+  deleted 90 days after the decision. Approval creates an ordinary invitation, which then follows
+  the invitation rules above. Erasing an account deletes every access request for its address.
 - Read notifications are deleted when `readAt` is strictly older than 90 days. Unread
   notifications are not pruned.
 - Completed calendar outbox rows (`SENT` and `SUPERSEDED`) are deleted when `processedAt` is

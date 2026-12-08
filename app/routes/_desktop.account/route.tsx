@@ -63,6 +63,10 @@ interface AccountActionData {
 
 const tokenRevokeSchema = z.object({ id: z.string().min(1) });
 const notificationTypes = Object.values(NotificationType);
+const notificationTypesFor = (role: string) =>
+  role === "ADMIN"
+    ? notificationTypes
+    : notificationTypes.filter((type) => type !== NotificationType.ACCESS_REQUESTED);
 const notificationEmailSchema = z.object({
   emailType: z.preprocess(
     (value) => (value === undefined ? [] : Array.isArray(value) ? value : [value]),
@@ -142,7 +146,7 @@ export async function action({ request }: Route.ActionArgs) {
       const enabled = new Set(result.data.emailType);
       await saveNotificationEmailOptOuts(
         user,
-        notificationTypes.filter((type) => !enabled.has(type)),
+        notificationTypesFor(user.role).filter((type) => !enabled.has(type)),
       );
       return reply({ changed: true });
     }
@@ -227,9 +231,11 @@ function FormErrors({ errors }: { errors?: string[] }) {
 }
 
 function NotificationEmailPreferences({
+  types,
   optOuts,
   changed,
 }: {
+  types: NotificationType[];
   optOuts: NotificationType[];
   changed?: boolean;
 }) {
@@ -252,7 +258,7 @@ function NotificationEmailPreferences({
         <input type="hidden" name="intent" value="notificationEmail" />
         <fieldset className="bg-card shadow-surface-2 divide-y rounded-lg">
           <legend className="sr-only">{t("account.notificationEmail.heading")}</legend>
-          {notificationTypes.map((type) => (
+          {types.map((type) => (
             <label
               key={type}
               className="hover:bg-hover py-row flex cursor-pointer items-center justify-between gap-4 px-3 text-sm first-of-type:rounded-t-lg last:rounded-b-lg pointer-coarse:min-h-12"
@@ -486,6 +492,7 @@ export default function Account({ loaderData, actionData }: Route.ComponentProps
       </ZodForm>
 
       <NotificationEmailPreferences
+        types={notificationTypesFor(loaderData.user.role)}
         optOuts={loaderData.notificationEmailOptOuts}
         changed={of("notificationEmail")?.changed}
       />

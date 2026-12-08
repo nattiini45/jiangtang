@@ -1,5 +1,6 @@
 /** The signed-in user's own account page. */
 export const accountDe = {
+  "account.notificationEmail.ACCESS_REQUESTED": "Neue Zugangsanfragen",
   "account.meta": "Mein Konto · Jiangtang",
   "account.title": "Mein Konto",
   "account.subtitle": "Deine Angaben und dein Passwort.",
