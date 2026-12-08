@@ -28,7 +28,7 @@ with any operator action, or an explicit statement that none is required.
 
 - **Administration:** When the mail server rejects the sign-in, the delivery log now shows its reply with credentials and authentication payloads removed, so a wrong password or an app-password requirement can be told apart from a refusal.
 - **Tests:** The room-knowledge and round-check browser specs wait for the committed layout and page before asserting, so the browser gate no longer fails intermittently on unrelated changes.
-- **Security:** The published image no longer carries the build tooling behind a published command-injection advisory: the process-spawning library it came with is updated, and the npm release in the base image that still depended on the affected version is replaced by the current major, which does not. Neither is used when the app runs, so nothing an operator runs changes; the release image scan is clean again.
+- **Operations:** The image no longer ships an affected command-launching library, either in the app's dependencies or in the npm bundled with Node. Neither is used at runtime, so nothing an operator runs changes; the image scan is clean again.
 
 ### Changed
 
