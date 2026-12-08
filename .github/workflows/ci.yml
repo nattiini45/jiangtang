@@ -131,7 +131,6 @@ jobs:
       # which is the same rule release.yml applies, so an image that gains one
       # goes red here rather than at release time.
       - name: Report or refuse critical image vulnerabilities
-        shell: bash
         env:
           SCAN: ${{ runner.temp }}/image-scan.json
           REFUSE: ${{ github.event_name == 'push' }}
