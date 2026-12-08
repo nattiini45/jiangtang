@@ -105,6 +105,72 @@ jobs:
       - name: Build the application image
         run: docker build --platform linux/amd64 -t jiangtang:ci .
 
+      # ── Image vulnerability scan ─────────────────────────────────────────
+      # Same action commit, flags and ignore behaviour as the release workflow's
+      # scan, so a finding here is the finding the release path would refuse.
+      # Nothing about it is pinned by a local config: `trivy-config` replaces
+      # trivy.yaml and TRIVY_IGNORE_FILE blanks .trivyignore, so an advisory
+      # cannot be silenced for CI alone.
+      - name: Scan the application image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # 0.36.0
+        with:
+          image-ref: jiangtang:ci
+          scanners: vuln
+          format: json
+          output: ${{ runner.temp }}/image-scan.json
+          exit-code: "0"
+          ignore-unfixed: false
+          trivy-config: /dev/null
+        env:
+          TRIVY_IGNORE_FILE: /dev/null
+
+      # The refusal runs on pushes to main and only there: a new advisory in the
+      # database can make any branch red overnight, so on a pull request the scan
+      # reports into the job summary and the job passes. Main is where the
+      # statement belongs: the merged image may not carry a fixable CRITICAL,
+      # which is the same rule release.yml applies, so an image that gains one
+      # goes red here rather than at release time.
+      - name: Report or refuse critical image vulnerabilities
+        shell: bash
+        env:
+          SCAN: ${{ runner.temp }}/image-scan.json
+          REFUSE: ${{ github.event_name == 'push' }}
+        run: |
+          set -euo pipefail
+          # Same filter as the release refusal: CRITICAL with a published fix.
+          jq -e '(.Results | type == "array")' "$SCAN" > /dev/null
+          count=$(jq '[.Results[]?.Vulnerabilities[]? | select(.Severity == "CRITICAL" and (.FixedVersion // "") != "")] | length' "$SCAN")
+
+          {
+            echo "## Image vulnerability scan"
+            echo
+            if [ "$count" -eq 0 ]; then
+              echo "No CRITICAL vulnerability with a fix available."
+            else
+              echo "$count CRITICAL vulnerabilit$([ "$count" -eq 1 ] && echo y || echo ies) with a fix available:"
+              echo
+              jq -r '
+                [ .Results[]?.Vulnerabilities[]?
+                  | select(.Severity == "CRITICAL" and (.FixedVersion // "") != "") ]
+                | sort_by(.PkgName, .VulnerabilityID)
+                | [ "| Package | Installed | Fixed in | Identifier |",
+                    "| --- | --- | --- | --- |" ]
+                  + [ .[] | "| \(.PkgName // "unknown") | \(.InstalledVersion // "unknown") | \(.FixedVersion) | \(.VulnerabilityID // "unknown") |" ]
+                | .[]' "$SCAN"
+            fi
+            echo
+            if [ "$REFUSE" = "true" ]; then
+              echo "This branch must not ship an image with a fixable CRITICAL. Update the dependency that introduced it, or the base image."
+            else
+              echo "Reported only: a pull request does not fail on this. The refusal runs on pushes to main and on the release path."
+            fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+          if [ "$REFUSE" = "true" ] && [ "$count" -ne 0 ]; then
+            echo "::error::the image carries $count CRITICAL vulnerabilit$([ "$count" -eq 1 ] && echo y || echo ies) with a fix available"
+            exit 1
+          fi
+
       # app/generated/ is gitignored — regenerate the client before typecheck.
       - run: pnpm db:generate
 
