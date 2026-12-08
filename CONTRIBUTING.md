@@ -127,7 +127,10 @@ pnpm build
 
 CI (`.github/workflows/ci.yml`) runs on `main` and pull requests. Its `checks` job runs the guards and their
 self-test, the Python backup-selector tests and the in-image WAL-G checks, builds the production
-application image without pushing it, generates the client, migrates its own database and runs
+application image without pushing it, scans that image and summarizes any critical vulnerability
+with a published fix (a pull request only gets the summary; the same scan fails a push to `main`,
+and the release workflow refuses to publish an image with one), generates the client, migrates its
+own database and runs
 `ops/postgres/verify-invariants.sql` against it (plus a negative control that must fail), then
 smoke-tests the built image the way production runs it: its migrate job against a database of its
 own, then the app in production mode until `/healthz` and `/login` answer 200. After that it runs
