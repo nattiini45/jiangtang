@@ -16,4 +16,56 @@ export const signupDe = {
   "signup.mail.verifySubject": "Bestätige deine Zugangsanfrage",
   "signup.mail.verifyText":
     "Bitte bestätige deine Adresse, damit deine Zugangsanfrage ein Admin erreicht:\n{link}\n\nDer Link gilt 24 Stunden. Wenn du keinen Zugang angefragt hast, ignoriere diese E-Mail.",
+  "signup.err.domainsInvalid":
+    "Mindestens eine Domain ist ungültig. Trage Domains wie beispiel.de ein, eine pro Zeile.",
+  "signup.admin.meta": "Registrierung und Anmeldung · Jiangtang",
+  "signup.admin.title": "Registrierung und Anmeldung",
+  "signup.admin.intro": "Lege fest, wer ein Konto bekommt und womit es startet.",
+  "signup.admin.who": "Wer ein Konto bekommt",
+  "signup.mode.invite": "Nur auf Einladung",
+  "signup.mode.invite.help": "Admins laden jedes neue Konto ein.",
+  "signup.mode.request": "Zugang anfragen",
+  "signup.mode.request.help":
+    "Personen mit erlaubter Adresse können ein Konto anfragen. Ein Admin gibt jede Anfrage frei.",
+  "signup.admin.noMail":
+    "Zugang anfragen braucht funktionierende E-Mail, weil jede Adresse zuerst bestätigt wird. Richte E-Mail ein und sende einen Test.",
+  "signup.admin.noMailLink": "Zu den E-Mail-Einstellungen",
+  "signup.admin.domains": "Erlaubte E-Mail-Domains",
+  "signup.admin.domainsHelp": "Eine pro Zeile. Subdomains brauchen eine eigene Zeile.",
+  "signup.admin.defaultRole": "Standardrolle für neue Konten",
+  "signup.admin.roleLocked": "Mitglied, solange neue Konten nie Admins sind.",
+  "signup.admin.neverAdmin": "Neue Konten sind nie Admins",
+  "signup.admin.neverAdminHelp":
+    "Einladungen und Freigaben vergeben keine Admin-Rolle; befördere Personen danach.",
+  "signup.admin.save": "Speichern",
+  "signup.admin.saved": "Gespeichert.",
+  "signup.queue.title": "Wartet auf Freigabe",
+  "signup.queue.empty": "Keine offenen Anfragen.",
+  "signup.queue.meta": "{email} · bestätigt {date}",
+  "signup.queue.approve": "Freigeben",
+  "signup.queue.decline": "Ablehnen",
+  "signup.queue.approveLabel": "Anfrage von {name} freigeben",
+  "signup.queue.declineLabel": "Anfrage von {name} ablehnen",
+  "signup.queue.approved": "Freigegeben. Die Person bekommt eine Einladung per E-Mail.",
+  "signup.queue.approvedNoMail":
+    "Freigegeben, aber die Einladung ließ sich nicht senden. Sende sie unter Einladungen erneut.",
+  "signup.queue.declined": "Abgelehnt.",
+  "signup.request.meta": "Zugang anfragen · Jiangtang",
+  "signup.request.title": "Zugang anfragen",
+  "signup.request.link": "Noch kein Konto? Zugang anfragen",
+  "signup.request.name": "Name",
+  "signup.request.email": "E-Mail-Adresse",
+  "signup.request.note": "Wofür du Zugang brauchst (optional)",
+  "signup.request.help":
+    "Nur Adressen bei {domains}. Wir senden dir einen Link zur Bestätigung; danach gibt ein Admin die Anfrage frei.",
+  "signup.request.submit": "Anfrage senden",
+  "signup.request.sent":
+    "Danke. Wenn die Adresse eine Anfrage stellen kann, ist ein Bestätigungslink unterwegs. Er gilt 24 Stunden.",
+  "signup.request.back": "Zurück zur Anmeldung",
+  "signup.verify.meta": "Zugangsanfrage bestätigen · Jiangtang",
+  "signup.verify.title": "Zugangsanfrage bestätigen",
+  "signup.verify.intro": "Bestätige deine Adresse, damit ein Admin deine Anfrage sieht.",
+  "signup.verify.submit": "Adresse bestätigen",
+  "signup.verify.done":
+    "Bestätigt. Sobald ein Admin die Anfrage freigibt, bekommst du eine Einladung per E-Mail.",
 };

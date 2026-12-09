@@ -50,10 +50,14 @@ export function emailDomainAllowed(policy: SignupPolicy, email: string) {
 }
 
 export async function saveSignupPolicy(actor: AuditActor, input: SignupPolicy) {
-  const policy = signupPolicySchema.parse({
+  const parsed = signupPolicySchema.safeParse({
     ...input,
     domains: [...new Set(input.domains.map((d) => d.trim().toLowerCase()))],
   });
+  if (!parsed.success) {
+    throw new ValidationError({ domains: [tr("signup.err.domainsInvalid")] });
+  }
+  const policy = parsed.data;
   if (policy.mode === "request" && !(await accountMailReady())) {
     throw new ValidationError({ mode: [tr("signup.err.mailRequired")] });
   }

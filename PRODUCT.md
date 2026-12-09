@@ -47,7 +47,7 @@ calendars. This is a product goal, not a claim of feature parity or completed mi
   storage and where things or work happen; they are not interchangeable room records.
 - Database exclusion constraints prevent overlapping room bookings and equipment allocations.
   Mutations and their append-only audit rows commit together.
-- Accounts are invitation-only. Optional search AI, CalDAV and error reporting stay optional;
+- Accounts are invitation-only by default; admins can open an approved request-access flow. Optional search AI, CalDAV and error reporting stay optional;
   basic application startup and lexical search do not require an external service.
 - Recurring work plans cover rounds and device inspections, with month intervals or entered
   semester starts, sourced opt-in templates and dates in the calendar and home.
