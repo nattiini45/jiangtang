@@ -92,9 +92,19 @@ export default function RequestAccess({ loaderData, actionData }: Route.Componen
           <Form method="post" className="mt-4 flex flex-col gap-4">
             <Field name="name" className="space-y-1">
               <FieldLabel className="text-sm">{t("signup.request.name")}</FieldLabel>
-              <Input name="name" required maxLength={120} autoComplete="name" className={field} />
+              <Input
+                name="name"
+                required
+                maxLength={120}
+                autoComplete="name"
+                aria-invalid={errors.name?.[0] ? true : undefined}
+                aria-describedby={errors.name?.[0] ? "request-name-error" : undefined}
+                className={field}
+              />
               {errors.name?.[0] ? (
-                <p className="text-destructive text-sm">{errors.name[0]}</p>
+                <p id="request-name-error" role="alert" className="text-destructive text-sm">
+                  {errors.name[0]}
+                </p>
               ) : null}
             </Field>
             <Field name="email" className="space-y-1">
@@ -106,10 +116,14 @@ export default function RequestAccess({ loaderData, actionData }: Route.Componen
                 maxLength={254}
                 autoComplete="email"
                 spellCheck={false}
+                aria-invalid={errors.email?.[0] ? true : undefined}
+                aria-describedby={errors.email?.[0] ? "request-email-error" : undefined}
                 className={field}
               />
               {errors.email?.[0] ? (
-                <p className="text-destructive text-sm">{errors.email[0]}</p>
+                <p id="request-email-error" role="alert" className="text-destructive text-sm">
+                  {errors.email[0]}
+                </p>
               ) : null}
             </Field>
             <Field name="note" className="space-y-1">

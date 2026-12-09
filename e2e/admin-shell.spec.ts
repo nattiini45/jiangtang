@@ -56,7 +56,15 @@ for (const locale of ["en", "de"])
         await expect(page.locator("html")).toHaveAttribute("data-hydrated", "true");
         await page.locator('nav a[href="/admin"]').click();
         await expect(page).toHaveURL(/\/admin$/);
-        for (const slug of ["", "users", "invitations", "search-index", "mail", "about"]) {
+        for (const slug of [
+          "",
+          "users",
+          "invitations",
+          "sign-up",
+          "search-index",
+          "mail",
+          "about",
+        ]) {
           const path = slug ? `/admin/${slug}` : "/admin";
           await page.locator(`nav a[href="${path}"]`).click();
           await expect(page).toHaveURL(new RegExp(`${path}$`));
@@ -65,7 +73,7 @@ for (const locale of ["en", "de"])
             "aria-current",
             "page",
           );
-          await expect(page.locator("nav a")).toHaveCount(8);
+          await expect(page.locator("nav a")).toHaveCount(9);
           await expect(page.locator('nav a[href="/admin/structure"]')).toBeInViewport();
           await expect(page.locator('nav a[href="/admin/mail"]')).toBeInViewport();
           if (!slug) {

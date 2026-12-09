@@ -23,7 +23,7 @@ import { useLocale, useT } from "~/i18n/use-t";
 
 const noStore = { headers: { "Cache-Control": "no-store" } };
 const policyForm = z.object({
-  mode: z.enum(["invite", "request"]).default("invite"),
+  mode: z.enum(["invite", "request"]).optional(),
   domains: z.string().max(5000).default(""),
   defaultRole: z.enum(["MEMBER", "ADMIN"]).default("MEMBER"),
   neverAdmin: z.literal("on").optional(),
@@ -62,7 +62,7 @@ export async function action({ request }: Route.ActionArgs) {
     const parsed = await safeParseForm(request, policyForm);
     if (!parsed.success) return data({ fieldErrors: parsed.fieldErrors }, { status: 422 });
     await saveSignupPolicy(actor, {
-      mode: parsed.data.mode,
+      mode: parsed.data.mode ?? (await getSignupPolicy()).mode,
       domains: parsed.data.domains.split(/[\s,]+/).filter(Boolean),
       defaultRole: parsed.data.defaultRole,
       neverAdmin: parsed.data.neverAdmin === "on",
@@ -113,11 +113,7 @@ export default function SignUpAdmin({ loaderData, actionData }: Route.ComponentP
           <legend id="signup-policy" className="type-subtitle mb-2">
             {t("signup.admin.who")}
           </legend>
-          <RadioGroup
-            name="mode"
-            defaultValue={mailReady ? policy.mode : "invite"}
-            className="grid gap-2"
-          >
+          <RadioGroup name="mode" defaultValue={policy.mode} className="grid gap-2">
             {(["invite", "request"] as const).map((mode) => (
               <label
                 key={mode}

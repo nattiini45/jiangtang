@@ -237,6 +237,24 @@ describe("request access", () => {
     expect(await db.invitation.count({ where: { email } })).toBe(0);
   });
 
+  it("keeps request access stored when email stops working, so an unrelated save doesn't drop it", async () => {
+    const policy = {
+      mode: "request" as const,
+      domains: [domain],
+      defaultRole: "MEMBER" as const,
+      neverAdmin: true,
+    };
+    await saveSignupPolicy(actor, policy);
+    vi.stubEnv("BETTER_AUTH_URL", "");
+    try {
+      await saveSignupPolicy(actor, { ...policy, domains: [domain, `x.${domain}`] });
+      expect(await getSignupPolicy()).toMatchObject({ mode: "request" });
+    } finally {
+      vi.stubEnv("BETTER_AUTH_URL", "http://localhost:3100");
+    }
+    await saveSignupPolicy(actor, policy);
+  });
+
   it("rate-limits repeated requests from one address", async () => {
     const email = address("flood");
     const fixed = () =>

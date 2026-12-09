@@ -58,7 +58,8 @@ export async function saveSignupPolicy(actor: AuditActor, input: SignupPolicy) {
     throw new ValidationError({ domains: [tr("signup.err.domainsInvalid")] });
   }
   const policy = parsed.data;
-  if (policy.mode === "request" && !(await accountMailReady())) {
+  const current = await getSignupPolicy();
+  if (policy.mode === "request" && current.mode !== "request" && !(await accountMailReady())) {
     throw new ValidationError({ mode: [tr("signup.err.mailRequired")] });
   }
   if (policy.mode === "request" && policy.domains.length === 0) {
