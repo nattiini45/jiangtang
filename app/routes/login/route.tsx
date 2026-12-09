@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 import type { Route } from "./+types/route";
 import { auth, getOptionalUser } from "~/lib/auth.server";
+import { effectiveSignupPolicy } from "~/domains/auth/signup-policy.server";
 import { accountMailReady } from "~/domains/auth/account-mail.server";
 import { authLanding } from "~/lib/view.server";
 import { landingPageEnabled } from "~/lib/landing.server";
@@ -31,6 +32,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     next,
     landingPage: landingPageEnabled(),
     resetAvailable: await accountMailReady(),
+    requestAccess: (await effectiveSignupPolicy()).mode === "request",
   };
 }
 
@@ -157,6 +159,14 @@ export default function Login({ loaderData, actionData }: Route.ComponentProps) 
             className="mt-4 block text-center text-sm underline underline-offset-4"
           >
             {t("auth.forgot.link")}
+          </Link>
+        ) : null}
+        {loaderData.requestAccess ? (
+          <Link
+            to="/request-access"
+            className="mt-2 block text-center text-sm underline underline-offset-4"
+          >
+            {t("signup.request.link")}
           </Link>
         ) : null}
         {loaderData.landingPage ? (

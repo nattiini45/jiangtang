@@ -312,8 +312,12 @@ job fails, and the app never starts, if one is missing.
 ## Authentication and roles
 
 Better Auth (`app/lib/auth.server.ts`) provides email and password sign-in with cookie sessions.
-Access is invitation-only: the public `/sign-up/email` path is disabled, and admins create one-time
-invitation links in `/admin/users` (`accept-invite.$token`). The two roles are `ADMIN` (also
+Access is invitation-only by default: the public `/sign-up/email` path is disabled, and admins create
+one-time invitation links in `/admin/users` (`accept-invite.$token`). The sign-up policy
+(`/admin/sign-up`, stored in the settings store) can switch on request access when email works:
+`request-access` and `request-access_.verify.$token` record and confirm a request
+(`app/domains/auth/access-requests.server.ts`), and an admin's approval issues an ordinary
+invitation, so every account still starts from one. The two roles are `ADMIN` (also
 manages accounts) and `MEMBER`; `app/lib/rbac.server.ts` holds the permission matrix (`can`, `roleRequiredFor`); `requireUser` and
 `requireRole` in `app/lib/auth.server.ts` guard loaders and actions. Every protected route's loader
 and action calls one of them itself rather than relying on its layout, because a single-fetch `.data`

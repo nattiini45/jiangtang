@@ -87,6 +87,10 @@ const PUBLIC: Record<string, string> = {
   "routes/prefs.locale": "sets the language cookie, also for signed-out visitors",
   "routes/welcome":
     "opt-in landing page (LANDING_PAGE_ENABLED=1, else it redirects to /login); signed-in users go to /, it reads nothing private",
+  "routes/request-access":
+    "people without an account ask for one; it only opens in request-access mode, is rate-limited and answers the same for every address",
+  "routes/request-access_.verify.$token":
+    "the person has no account yet; the one-time confirmation token gates it",
   "routes/$": "catch-all that answers 404 to everyone and reads nothing",
 };
 
