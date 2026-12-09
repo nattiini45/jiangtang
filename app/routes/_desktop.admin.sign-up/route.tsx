@@ -175,7 +175,10 @@ export default function SignUpAdmin({ loaderData, actionData }: Route.ComponentP
             className="flex flex-wrap gap-x-5 gap-y-1"
           >
             {(["MEMBER", "ADMIN"] as const).map((value) => (
-              <label key={value} className="min-h-control flex items-center gap-2">
+              <label
+                key={value}
+                className="min-h-control flex items-center gap-2 has-[[data-disabled]]:cursor-not-allowed has-[[data-disabled]]:text-muted-foreground has-[[data-disabled]]:opacity-60"
+              >
                 <Radio value={value} className={choice} disabled={value === "ADMIN" && neverAdmin}>
                   <RadioIndicator>
                     <Circle aria-hidden className="size-2 fill-current" />
