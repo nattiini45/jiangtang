@@ -18,11 +18,22 @@ by hand with `prisma migrate dev` or `prisma db push`.
 | ---------- | ---------------------------------------------------------------- | ------------------------------------------------------ |
 | Node.js    | 22.12+ or 24+ (the image and CI track the latest 22.x)           | `Dockerfile` base image, CI                            |
 | pnpm       | 10.26.2                                                          | `package.json` `packageManager`, `Dockerfile` corepack |
-| PostgreSQL | 18 with `pgvector` 0.8.7 (`pgvector/pgvector:0.8.7-pg18-trixie`) | `docker-compose.yml`, CI                               |
+| PostgreSQL | 18 with `pgvector` 1.0.0 (`pgvector/pgvector:1.0.0-pg18-trixie`) | `docker-compose.yml`, CI                               |
 | WAL-G      | v3.0.9, amd64 build, checksum pinned                             | `ops/postgres/Dockerfile.walg`                         |
 
 Production is supported on **Linux amd64 only**: the WAL-G release binary baked into the database
 image is an amd64 build.
+
+An existing database needs no manual step when the image moves from `pgvector` 0.8.7 to 1.0.0:
+the indexes are read as they are, without a reindex, and the previous image still starts on the
+same volume if you have to go back. The extension's version in the database stays at 0.8.7. To
+advance it, which is optional, run this once after the update:
+
+```bash
+docker compose exec postgres psql -U jiangtang -d jiangtang -c 'ALTER EXTENSION vector UPDATE;'
+```
+
+Use your own values if you changed `POSTGRES_USER` or `POSTGRES_DB`.
 
 ## What has and has not been verified
 

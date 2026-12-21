@@ -8,7 +8,7 @@ services:
   postgres:
     # pgvector, not stock postgres: `20261023000000_extensions` needs the
     # control file. Same tag as prod and CI, so the three never disagree.
-    image: pgvector/pgvector:0.8.7-pg18-trixie
+    image: pgvector/pgvector:1.0.0-pg18-trixie
     container_name: jiangtang-dev-db
     environment:
       POSTGRES_USER: jiangtang

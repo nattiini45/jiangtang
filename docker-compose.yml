@@ -7,9 +7,9 @@ services:
   postgres:
     # pgvector: the `vector` extension is NOT in the stock postgres image, and
     # the extension install in migration `20261023000000_extensions` cannot run
-    # without it. `-trixie` is deliberate - the untagged
-    # 0.8.7-pg18 alias is bookworm, which would silently change the Debian base
-    # of production under a same-volume backup sidecar.
+    # without it. `-trixie` is deliberate - the Debian base of an untagged
+    # `<version>-pg18` alias differs between pgvector releases, which would
+    # silently change the base of production under a same-volume backup sidecar.
     #
     # The image is built locally (ops/postgres/Dockerfile.walg = pgvector pg18
     # + the wal-g binary): `archive_command` below runs `wal-g wal-push` INSIDE
