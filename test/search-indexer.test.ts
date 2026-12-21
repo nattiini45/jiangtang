@@ -652,7 +652,7 @@ async function whileChunkWritesWait<T>(
     const res = await gate.query<{ n: number }>(
       `SELECT count(*)::int AS n FROM pg_locks WHERE NOT granted
        AND (locktype = 'advisory' OR relation = '"Chunk"'::regclass)
-       AND pid IN (SELECT pid FROM pg_stat_activity WHERE datname = current_database())`,
+       AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`,
     );
     return res.rows[0]!.n;
   };
