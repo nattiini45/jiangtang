@@ -26,14 +26,20 @@ image is an amd64 build.
 
 An existing database needs no manual step when the image moves from `pgvector` 0.8.7 to 1.0.0:
 the indexes are used as they are, without a reindex. The database image is built from this
-repository, so it changes when you rebuild it (`docker compose up -d --build`); the previous image
-still starts on the same volume if you have to go back. The extension's version in the database
-stays at 0.8.7. To advance it, which is optional and can also be followed by going back, run this
-once after the update:
+repository, so it changes only when you rebuild it. If you build from a checkout,
+`docker compose up -d --build` does that. If you run a released app image, run
+`docker compose build postgres && docker compose up -d` instead, which leaves the app image as
+pulled. To go back, check out the previous version and rebuild the same way; the 0.8.7 image starts
+on the same volume.
+
+The extension's version in the database stays at 0.8.7 unless you advance it, which is optional:
 
 ```bash
 docker compose exec postgres psql -U jiangtang -d jiangtang -c 'ALTER EXTENSION vector UPDATE;'
 ```
+
+Going back to the old image still works after this, but the database keeps reporting 1.0.0, so
+leave the step out for as long as you need it to stay at 0.8.7.
 
 Use your own values if you changed `POSTGRES_USER` or `POSTGRES_DB`.
 
