@@ -40,7 +40,7 @@
       "mysql2@<3.25.0": "^3.25.0"
     },
     "patchedDependencies": {
-      "@react-router/fs-routes@7.18.2": "patches/@react-router__fs-routes@7.18.2.patch"
+      "@react-router/fs-routes@^7.18.5": "patches/@react-router__fs-routes.patch"
     }
   },
   "scripts": {
@@ -74,9 +74,9 @@
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@radix-ui/react-slot": "^1.5.4",
-    "@react-router/express": "^7.18.2",
-    "@react-router/fs-routes": "^7.18.2",
-    "@react-router/node": "^7.18.2",
+    "@react-router/express": "^7.18.5",
+    "@react-router/fs-routes": "^7.18.5",
+    "@react-router/node": "^7.18.5",
     "@sentry/node": "^11.28.0",
     "@tanstack/react-table": "^8.21.0",
     "@tanstack/react-virtual": "^3.15.4",
@@ -113,7 +113,7 @@
     "@eslint/js": "^10.0.1",
     "@modelcontextprotocol/client": "2.6.0",
     "@playwright/test": "1.66.1",
-    "@react-router/dev": "^7.18.2",
+    "@react-router/dev": "^7.18.5",
     "@tailwindcss/vite": "^4.3.5",
     "@types/express": "^5.0.6",
     "@types/node": "^22.20.8",
