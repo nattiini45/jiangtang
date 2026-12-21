@@ -43,6 +43,15 @@ updates:
       - dependency-name: "@types/node"
         update-types:
           - version-update:semver-major
+      # React Router's packages pin each other, so they move together. Without
+      # these two entries the minor-patch group skips all of them, because the
+      # newest release is a major that is a deliberate upgrade.
+      - dependency-name: react-router
+        update-types:
+          - version-update:semver-major
+      - dependency-name: "@react-router/*"
+        update-types:
+          - version-update:semver-major
     groups:
       npm-minor-patch:
         update-types:
