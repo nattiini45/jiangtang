@@ -7,7 +7,7 @@
 # Built locally because wal-g/wal-g is not pullable from a public registry
 # (Docker Hub removed, ghcr denied); hosts that mirror their own image can
 # override via POSTGRES_IMAGE / BACKUP_IMAGE.
-FROM pgvector/pgvector:0.8.7-pg18-trixie
+FROM pgvector/pgvector:1.0.0-pg18-trixie
 
 ARG WALG_VERSION=v3.0.9
 ARG WALG_BIN=wal-g-pg-24.04-amd64
