@@ -1,3 +1,4 @@
+import { Client } from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { db } from "~/lib/db.server";
 import { resetAi, setAiForTests } from "~/lib/ai/registry.server";
@@ -633,5 +634,125 @@ describe("tsv lexical arm", () => {
       WHERE "sourceType" = 'VENDOR' AND "sourceId" = ${ids.VENDOR!}
         AND tsv @@ plainto_tsquery('simple', 'ersatzteile')`;
     expect(rows.length).toBeGreaterThan(0); // ersatzteile@demo-ersatzteile.example → variant "ersatzteile"
+  });
+});
+
+/**
+ * Holds every write to "Chunk" back while reads stay open, so that all runs started
+ * in \`start\` get as far as they can before any of them commits.
+ */
+async function whileChunkWritesWait<T>(start: (writerWaits: () => Promise<void>) => Promise<T>) {
+  const gate = new Client({ connectionString: process.env.DATABASE_URL });
+  await gate.connect();
+  const waiting = async () => {
+    const res = await gate.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM pg_locks WHERE NOT granted
+       AND pid IN (SELECT pid FROM pg_stat_activity WHERE datname = current_database())`,
+    );
+    return res.rows[0]!.n;
+  };
+  const writerWaits = () =>
+    vi.waitFor(async () => expect(await waiting()).toBeGreaterThan(0), { timeout: 10_000 });
+  try {
+    await gate.query("BEGIN");
+    await gate.query(`LOCK TABLE "Chunk" IN SHARE MODE`);
+    const result = await start(writerWaits);
+    await writerWaits();
+    // A second run either blocks too or queues without reaching the database.
+    await vi.waitFor(async () => expect(await waiting()).toBeGreaterThan(1), 500).catch(() => {});
+    await gate.query("COMMIT");
+    return result;
+  } finally {
+    await gate.end();
+  }
+}
+
+describe("concurrent runs for one source", () => {
+  const chunksOf = (type: SourceType) =>
+    db.chunk.findMany({
+      where: { sourceType: type, sourceId: ids[type]! },
+      orderBy: { ordinal: "asc" },
+    });
+
+  it.each(SOURCE_TYPES)("two runs at once index a new %s once, without an error", async (type) => {
+    await db.chunk.deleteMany({ where: { sourceType: type, sourceId: ids[type]! } });
+    const { runs } = await whileChunkWritesWait(async () => ({
+      runs: Promise.allSettled([reindexSource(type, ids[type]!), reindexSource(type, ids[type]!)]),
+    }));
+    expect((await runs).map((r) => r.status)).toEqual(["fulfilled", "fulfilled"]);
+    const sections = (await loadSource(type, ids[type]!))!.sections;
+    expect((await chunksOf(type)).map((c) => c.text)).toEqual(sections.map((s) => s.text));
+  });
+
+  it("a run requested after an edit leaves the edited text", async () => {
+    const id = ids.INVENTORY_ITEM!;
+    await db.chunk.deleteMany({ where: { sourceId: id } });
+    const { runs } = await whileChunkWritesWait(async (writerWaits) => {
+      const first = reindexSource("INVENTORY_ITEM", id);
+      await writerWaits();
+      await db.inventoryItem.update({ where: { id }, data: { name: `${RUN} HDMI-Kabel 15 m` } });
+      return { runs: Promise.allSettled([first, reindexSource("INVENTORY_ITEM", id)]) };
+    });
+    expect((await runs).map((r) => r.status)).toEqual(["fulfilled", "fulfilled"]);
+    expect((await chunksOf("INVENTORY_ITEM")).map((c) => c.sourceTitle)).toEqual([
+      `${RUN} HDMI-Kabel 15 m`,
+    ]);
+  });
+
+  it("an earlier run that is slow to write cannot overwrite a later one", async () => {
+    const id = ids.INVENTORY_ITEM!;
+    await db.chunk.deleteMany({ where: { sourceId: id } });
+    const transaction = db.$transaction.bind(db) as (...args: unknown[]) => Promise<never>;
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const spy = vi
+      .spyOn(db, "$transaction")
+      .mockImplementationOnce((...args: unknown[]) => held.then(() => transaction(...args)));
+    try {
+      const first = reindexSource("INVENTORY_ITEM", id);
+      await vi.waitFor(() => expect(spy).toHaveBeenCalled(), { timeout: 10_000 });
+      await db.inventoryItem.update({ where: { id }, data: { name: `${RUN} HDMI-Kabel 20 m` } });
+      const second = reindexSource("INVENTORY_ITEM", id);
+      await Promise.race([second, new Promise((resolve) => setTimeout(resolve, 500))]);
+      release();
+      await Promise.all([first, second]);
+    } finally {
+      release();
+      spy.mockRestore();
+    }
+    expect((await chunksOf("INVENTORY_ITEM")).map((c) => c.sourceTitle)).toEqual([
+      `${RUN} HDMI-Kabel 20 m`,
+    ]);
+  });
+
+  it("two instances on one database do not collide either", async () => {
+    const id = ids.INVENTORY_ITEM!;
+    await db.chunk.deleteMany({ where: { sourceId: id } });
+    vi.resetModules();
+    const other = await import("~/lib/search/indexer.server");
+    expect(other.reindexSource).not.toBe(reindexSource);
+    const { runs } = await whileChunkWritesWait(async () => ({
+      runs: Promise.allSettled([
+        reindexSource("INVENTORY_ITEM", id),
+        other.reindexSource("INVENTORY_ITEM", id),
+      ]),
+    }));
+    expect((await runs).map((r) => r.status)).toEqual(["fulfilled", "fulfilled"]);
+    expect(await chunksOf("INVENTORY_ITEM")).toHaveLength(1);
+  });
+
+  it("a failed run reports its error and does not block the next one", async () => {
+    const id = ids.VENDOR!;
+    await db.chunk.deleteMany({ where: { sourceId: id } });
+    const spy = vi.spyOn(db, "$transaction").mockRejectedValueOnce(new Error("connection lost"));
+    try {
+      const failed = reindexSource("VENDOR", id);
+      const next = reindexSource("VENDOR", id);
+      await expect(failed).rejects.toThrow("connection lost");
+      await next;
+    } finally {
+      spy.mockRestore();
+    }
+    expect(await chunksOf("VENDOR")).not.toHaveLength(0);
   });
 });

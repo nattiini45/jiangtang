@@ -2,8 +2,8 @@
  * The indexer: keeps `Chunk` in sync with the domain
  * tables and fills the dense arm via the AI registry when a provider exists.
  *
- * - `reindexSource` rebuilds one source's chunks in a single transaction:
- *   new ordinals are upserted, stale ordinals deleted, and a chunk whose
+ * - `reindexSource` rebuilds one source's chunks in a single transaction, one run
+ *   per source at a time: new ordinals are inserted, stale ordinals deleted, and a chunk whose
  *   `contentHash` is unchanged keeps its embedding (a stale model id is left
  *   for `embedPending` to refresh — it matches `embeddingModel <> active`).
  *   Index rows are DERIVED data: written without audit rows.
@@ -56,7 +56,21 @@ function chunkEqualsRow(
   );
 }
 
-export async function reindexSource(type: SourceType, id: string): Promise<void> {
+const sourceRuns = new Map<string, Promise<void>>();
+
+// Runs for one source wait for each other, so the one that writes last has also read last.
+export function reindexSource(type: SourceType, id: string): Promise<void> {
+  const key = `${type}:${id}`;
+  const run = (sourceRuns.get(key) ?? Promise.resolve())
+    .catch(() => undefined)
+    .then(() => rebuildSource(type, id));
+  sourceRuns.set(key, run);
+  return run.finally(() => {
+    if (sourceRuns.get(key) === run) sourceRuns.delete(key);
+  });
+}
+
+async function rebuildSource(type: SourceType, id: string): Promise<void> {
   // Chunks of a source type the indexer doesn't own (eval fixtures, foreign
   // corpora) are never touched — an unknown type is not an orphan.
   if (!(SOURCE_TYPES as readonly string[]).includes(type)) return;
@@ -82,6 +96,9 @@ export async function reindexSource(type: SourceType, id: string): Promise<void>
   );
 
   await db.$transaction(async (tx) => {
+    // The queue above is per process. Without this lock, another instance on the same database
+    // could also find no chunk and insert the same one.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`search-index:${type}:${id}`}, 0))`;
     const existing = await tx.chunk.findMany({
       where: { sourceType: type, sourceId: id },
       orderBy: { ordinal: "asc" },
