@@ -18,6 +18,12 @@ test.afterEach(async () => {
 });
 test.afterAll(() => db.$disconnect());
 
+async function open(page: Page, path: string) {
+  await page.goto(path);
+  // The server-rendered controls accept clicks before React listens, and those are lost.
+  await page.locator("html[data-hydrated]").waitFor();
+}
+
 async function fixture() {
   const group = await db.equipmentFunctionGroup.findFirstOrThrow({ where: { archivedAt: null } });
   const kind = await db.equipmentKind.create({
@@ -60,13 +66,13 @@ test("defines number and choice fields on screen, previews pasted options, and f
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 1000 });
   const { kind, device } = await fixture();
-  await page.goto(`/admin/structure?tab=fields&kind=${kind.id}`);
+  await open(page, `/admin/structure?tab=fields&kind=${kind.id}`);
   const numberName = `${runPrefix()} Lampenstunden`,
     choiceName = `${runPrefix()} Bauart`;
   const { field: number, editor } = await createField(page, numberName, "NUMBER", "h");
   await expect(editor.getByLabel(kind.name, { exact: true })).toBeChecked();
   await editor.getByRole("button", { name: t("de", "common.cancel"), exact: true }).click();
-  await page.goto("/admin/structure?tab=fields");
+  await open(page, "/admin/structure?tab=fields");
   await expect(page.locator(`[data-field-id='${number.id}']`)).toHaveCount(0);
   await expect(
     page.getByText(t("de", "fields.admin.everyKindHint"), { exact: true }),
@@ -125,7 +131,7 @@ test("defines number and choice fields on screen, previews pasted options, and f
     .getByRole("button", { name: t("de", "common.delete"), exact: true })
     .click();
   await expect(choiceEditor.locator("li[data-option-id]")).toHaveCount(3);
-  await page.goto(`/inventory/${device.id}`);
+  await open(page, `/inventory/${device.id}`);
   await page.getByLabel(numberName, { exact: true }).fill("7.000");
   await page.getByRole("button", { name: t("de", "inventory.detail.submit"), exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("7000");
@@ -143,7 +149,7 @@ test("archives and restores fields, offers an archived name, and reuses a field 
   page,
 }) => {
   const { kind } = await fixture();
-  await page.goto(`/admin/structure?tab=fields&kind=${kind.id}`);
+  await open(page, `/admin/structure?tab=fields&kind=${kind.id}`);
   const name = `${runPrefix()} Kennung`;
   const { field, editor } = await createField(page, name, "TEXT");
   await editor
@@ -177,7 +183,7 @@ test("archives and restores fields, offers an archived name, and reuses a field 
     editor.getByRole("button", { name: t("de", "admin.structure.archive"), exact: true }),
   ).toBeVisible();
   const target = await db.equipmentKind.findUniqueOrThrow({ where: { systemKey: "projector" } });
-  await page.goto(`/admin/structure?tab=fields&kind=${target.id}`);
+  await open(page, `/admin/structure?tab=fields&kind=${target.id}`);
   await page.getByRole("button", { name: t("de", "fields.admin.add"), exact: true }).click();
   await panel.getByLabel(t("de", "admin.structure.name"), { exact: true }).fill(name);
   await panel.getByRole("button", { name: t("de", "fields.admin.reuse"), exact: true }).click();
@@ -214,7 +220,7 @@ test("names the fields that follow an archived kind and preserves their values",
     where: { id: device.id },
     data: { customValues: { [field.id]: 42 } },
   });
-  await page.goto("/admin/structure");
+  await open(page, "/admin/structure");
   await page
     .locator(`[data-entry-id='${kind.id}']`)
     .getByRole("button", { name: t("de", "admin.structure.archive"), exact: true })
@@ -232,7 +238,7 @@ test("names the fields that follow an archived kind and preserves their values",
     .getByRole("button", { name: t("de", "admin.structure.archiveAndMove"), exact: true })
     .click();
   await expect(dialog).not.toBeVisible();
-  await page.goto(`/inventory/${device.id}`);
+  await open(page, `/inventory/${device.id}`);
   await expect(page.getByLabel(field.name, { exact: true })).toHaveValue("42");
 });
 
@@ -280,7 +286,7 @@ test("forty fields and fifty options fit both widths, languages and densities", 
           { name: "density", value: density, url: baseURL! },
           { name: "view", value: "desktop", url: baseURL! },
         ]);
-        await page.goto(`/admin/structure?tab=fields&kind=${kind.id}`);
+        await open(page, `/admin/structure?tab=fields&kind=${kind.id}`);
         await expect(page.locator("li[data-field-id]")).toHaveCount(40);
         await page.evaluate(() => window.scrollTo(0, 0));
         await expect(
