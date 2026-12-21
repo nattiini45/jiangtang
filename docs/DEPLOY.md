@@ -18,11 +18,30 @@ by hand with `prisma migrate dev` or `prisma db push`.
 | ---------- | ---------------------------------------------------------------- | ------------------------------------------------------ |
 | Node.js    | 22.12+ or 24+ (the image and CI track the latest 22.x)           | `Dockerfile` base image, CI                            |
 | pnpm       | 10.26.2                                                          | `package.json` `packageManager`, `Dockerfile` corepack |
-| PostgreSQL | 18 with `pgvector` 0.8.7 (`pgvector/pgvector:0.8.7-pg18-trixie`) | `docker-compose.yml`, CI                               |
+| PostgreSQL | 18 with `pgvector` 1.0.0 (`pgvector/pgvector:1.0.0-pg18-trixie`) | `docker-compose.yml`, CI                               |
 | WAL-G      | v3.0.9, amd64 build, checksum pinned                             | `ops/postgres/Dockerfile.walg`                         |
 
 Production is supported on **Linux amd64 only**: the WAL-G release binary baked into the database
 image is an amd64 build.
+
+An existing database needs no manual step when the image moves from `pgvector` 0.8.7 to 1.0.0:
+the indexes are used as they are, without a reindex. The database image is built from this
+repository, so it changes only when you rebuild it. If you build from a checkout,
+`docker compose up -d --build` does that. If you run a released app image, run
+`docker compose build postgres && docker compose up -d` instead, which leaves the app image as
+pulled. To go back, check out the previous version and rebuild the same way; the 0.8.7 image starts
+on the same volume.
+
+The extension's version in the database stays at 0.8.7 unless you advance it, which is optional:
+
+```bash
+docker compose exec postgres psql -U jiangtang -d jiangtang -c 'ALTER EXTENSION vector UPDATE;'
+```
+
+Going back to the old image still works after this, but the database keeps reporting 1.0.0, so
+leave the step out for as long as you need it to stay at 0.8.7.
+
+Use your own values if you changed `POSTGRES_USER` or `POSTGRES_DB`.
 
 ## What has and has not been verified
 

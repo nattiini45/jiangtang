@@ -277,7 +277,7 @@ exact version or digest resolve at pull time.
 
 | Component | Version or tag | Role | License |
 | --- | --- | --- | --- |
-| pgvector | 0.8.7 (`pgvector/pgvector:0.8.7-pg18-trixie`) | Vector extension and PostgreSQL base for dev, CI and production | PostgreSQL License |
+| pgvector | 1.0.0 (`pgvector/pgvector:1.0.0-pg18-trixie`) | Vector extension and PostgreSQL base for dev, CI and production | PostgreSQL License |
 | PostgreSQL | 18 (inside the pgvector image) | Database server | PostgreSQL License |
 | Debian | trixie (inside the pgvector image) | Base operating system | Various free-software licenses; the image package inventory defines the exact terms |
 | WAL-G | v3.0.9, binary `wal-g-pg-24.04-amd64`, SHA-256 `8015836f246a978f27b31a2462eac7765312558ae5b11ac033322b555abf9e22` | WAL archiving, base backup and restore inside the locally built `jiangtang-postgres-walg` image | Apache-2.0; Copyright 2017 Citus Data Inc. |

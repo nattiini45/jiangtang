@@ -28,7 +28,7 @@ jobs:
     # not even in pg_available_extensions and `pnpm db:deploy` fails.
     services:
       postgres:
-        image: pgvector/pgvector:0.8.7-pg18-trixie
+        image: pgvector/pgvector:1.0.0-pg18-trixie
         env:
           POSTGRES_USER: jiangtang
           POSTGRES_PASSWORD: jiangtang
@@ -310,7 +310,7 @@ jobs:
 
     services:
       postgres:
-        image: pgvector/pgvector:0.8.7-pg18-trixie
+        image: pgvector/pgvector:1.0.0-pg18-trixie
         env:
           POSTGRES_USER: jiangtang
           POSTGRES_PASSWORD: jiangtang
