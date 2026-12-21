@@ -22,7 +22,7 @@ export function hashEmailResetIdentifier(identifier: string) {
   return EMAIL_RESET_PREFIX + createHmac("sha256", key).update(identifier).digest("hex");
 }
 
-function publicUrl(path: string) {
+export function publicUrl(path: string) {
   const base = readConfig("BETTER_AUTH_URL");
   return base ? new URL(path, base).href : null;
 }
@@ -43,7 +43,7 @@ export function inviteMailProof(token: string, email: string) {
     .digest();
 }
 
-async function enqueueAccountMail(
+export async function enqueueAccountMail(
   kind: string,
   recipient: string,
   template: { subject: MessageKey; text: MessageKey },

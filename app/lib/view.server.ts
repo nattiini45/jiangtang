@@ -15,6 +15,7 @@ export const DESKTOP_PAGES = [
   "/admin/search-index",
   "/admin/invitations",
   "/admin/mail",
+  "/admin/sign-up",
   "/admin/structure",
   "/admin/users",
   "/admin/users/new",

@@ -26,6 +26,16 @@ on any critical vulnerability with a fix available. The full JSON scan report
 is a workflow artifact, including when that gate fails. It generates a CycloneDX
 SBOM and transfers the exact scanned image to the publishing job, without a rebuild.
 
+The same scan runs earlier, in the `checks` job of `ci`, right after that job
+builds the image. On a push to `main` it applies the same refusal as the release:
+the run fails when the image carries a critical vulnerability with a published
+fix, so the problem shows up where the image was introduced instead of at the
+next release. On a pull request it reports the findings in the job summary and
+does not fail, because a new advisory can make any branch red overnight; read the
+summary before merging a dependency or base-image change. Neither run can silence
+a finding: both pass `trivy-config: /dev/null` and blank `TRIVY_IGNORE_FILE`, and
+they use the same pinned action commit.
+
 Only after those steps pass can the publishing job push the image, attach its
 SBOM and SLSA build-provenance attestations, create `v<version>` at the selected
 commit and create the GitHub release using that changelog section plus an image

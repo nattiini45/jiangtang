@@ -349,7 +349,8 @@ describe("schema guard", () => {
     // later added its taskId/userId/createdById (3), and the later Attachment.createdBy relation,
     // the +1 counted here, carries `onDelete: SetNull`, so BOTH counters rise by one and the 12
     // pre-existing omissions are unchanged (the new relation is not an omission). Comment adds
-    // three more (task, ticket, author), each with an action.
+    // three more (task, ticket, author), each with an action. AccessRequest adds its deciding
+    // admin, with `onDelete: SetNull`.
     const blocks = parseBlocks(SCHEMA);
     let owning = 0;
     let withAction = 0;
@@ -360,8 +361,8 @@ describe("schema guard", () => {
         if (/\bonDelete:/.test(f.attrs)) withAction++;
       }
     }
-    expect(owning).toBe(102);
-    expect(withAction).toBe(90);
+    expect(owning).toBe(103);
+    expect(withAction).toBe(91);
     expect(owning - withAction).toBe(12); // unchanged pre-existing baseline — the relation carries onDelete
   });
 });

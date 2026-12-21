@@ -1,6 +1,11 @@
 import type { historyDe } from "../de/history";
 
 export const historyEn = {
+  "history.action.AccessRequested": "Access requested",
+  "history.action.AccessRequestVerified": "Access request confirmed",
+  "history.action.AccessRequestApproved": "Access request approved",
+  "history.action.AccessRequestDeclined": "Access request declined",
+  "history.entity.accessRequest": "Access request",
   "history.entity.setting": "Setting",
   "history.action.SettingChanged": "Setting changed",
   "history.action.SettingRemoved": "Setting removed",

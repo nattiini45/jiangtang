@@ -68,6 +68,7 @@ export const ENTITY_TYPES = [
   "notification",
   "calendarOutbox",
   "setting",
+  "accessRequest",
 ] as const;
 
 export type EntityType = (typeof ENTITY_TYPES)[number];

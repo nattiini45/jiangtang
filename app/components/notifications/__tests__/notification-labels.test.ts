@@ -19,6 +19,7 @@ const PAYLOADS: Record<NotificationType, unknown> = {
   },
   WARRANTY_EXPIRING: { name: "HDMI-Kabel 5m", warrantyExpiresAt: "2026-12-01T23:00:00.000Z" },
   COMMENT_ADDED: { title: "Beamer-Vergleich" },
+  ACCESS_REQUESTED: { title: "Mira Testfeld" },
 };
 
 describe("notification type labels render fully in both locales", () => {

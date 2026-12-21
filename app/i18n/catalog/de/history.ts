@@ -1,4 +1,9 @@
 export const historyDe = {
+  "history.action.AccessRequested": "Zugang angefragt",
+  "history.action.AccessRequestVerified": "Zugangsanfrage bestätigt",
+  "history.action.AccessRequestApproved": "Zugangsanfrage freigegeben",
+  "history.action.AccessRequestDeclined": "Zugangsanfrage abgelehnt",
+  "history.entity.accessRequest": "Zugangsanfrage",
   "history.entity.setting": "Einstellung",
   "history.action.SettingChanged": "Einstellung geändert",
   "history.action.SettingRemoved": "Einstellung entfernt",

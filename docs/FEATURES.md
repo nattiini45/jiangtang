@@ -120,8 +120,9 @@ visitor can switch with the language control. Times are stored as UTC and displa
 
 ## Accounts and privacy
 
-- Invitation-only accounts (the public sign-up endpoint is disabled); admin-managed users. Admins
-  pass invitation and password-reset links on by hand, because there is no e-mail delivery.
+- Invitation-only accounts by default (the public sign-up endpoint is disabled); admin-managed
+  users. With email set up, admins can open request access for allowed email domains: requests
+  are confirmed by email and wait in an approval queue at `/admin/sign-up`.
 - Two-factor sign-in, optional per user: a TOTP code from an authenticator app, with one-time
   backup codes. Users set it up, turn it off and create new backup codes on `/account`.
   `REQUIRE_ADMIN_TWO_FACTOR=true` makes it mandatory for admins; an admin without it is held on the

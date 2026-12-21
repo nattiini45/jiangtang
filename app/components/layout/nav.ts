@@ -22,6 +22,7 @@ import {
   Timer,
   Users,
   UserPlus,
+  UserCheck,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { MessageKey } from "~/i18n";
@@ -140,6 +141,15 @@ export const NAV: NavEntry[] = [
     to: "/admin/invitations",
     labelKey: "admin.invitations.title",
     icon: UserPlus,
+    end: false,
+    group: "people",
+    adminOnly: true,
+    adminArea: true,
+  },
+  {
+    to: "/admin/sign-up",
+    labelKey: "signup.admin.title",
+    icon: UserCheck,
     end: false,
     group: "people",
     adminOnly: true,

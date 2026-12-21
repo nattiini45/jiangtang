@@ -2,7 +2,8 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
 import { auth } from "~/lib/auth.server";
 import { db, type Tx } from "~/lib/db.server";
-import { txWithAudit, type AuditActor } from "~/lib/audit.server";
+import { txWithAudit, type AuditActor, type AuditFn } from "~/lib/audit.server";
+import { getSignupPolicy } from "~/domains/auth/signup-policy.server";
 import { hasSqlState, NotFoundError, ValidationError } from "~/lib/errors.server";
 import { tr } from "~/i18n/request-locale.server";
 import { deleteResetLinks } from "~/domains/auth/password-reset.server";
@@ -93,46 +94,60 @@ function inviteHash(token: string) {
 }
 
 export async function createInvite(input: InviteInput, actor: AuditActor): Promise<string> {
-  const token = randomBytes(24).toString("hex");
   input = {
     ...input,
     email: input.email.trim().toLowerCase(),
     initials: input.initials.toUpperCase(),
   };
-  await txWithAudit(actor, async (tx, audit) => {
-    await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${input.email}, 0))`;
-    const clash = await findInviteClash(tx, input.email, input.initials);
-    if (clash === "email")
-      throw new ValidationError({ email: [tr("places.err.invite.emailTaken")] });
-    if (clash === "initials") {
-      throw new ValidationError({
-        initials: [tr("places.err.invite.initialsTaken", { initials: input.initials })],
-      });
-    }
-    await tx.invitation.updateMany({
-      where: { email: input.email, acceptedAt: null, revokedAt: null },
-      data: { revokedAt: new Date(), tokenHash: null },
+  if (input.role === "ADMIN" && (await getSignupPolicy()).neverAdmin) {
+    throw new ValidationError({ role: [tr("places.err.invite.neverAdmin")] });
+  }
+  return txWithAudit(actor, (tx, audit) => insertInvite(tx, audit, input, actor));
+}
+
+/** Records a new invitation inside the caller's transaction and returns its link token. */
+export async function insertInvite(
+  tx: Tx,
+  audit: AuditFn,
+  input: InviteInput,
+  actor: AuditActor,
+): Promise<string> {
+  const token = randomBytes(24).toString("hex");
+  await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${input.email}, 0))`;
+  const clash = await findInviteClash(tx, input.email, input.initials);
+  if (clash === "email") throw new ValidationError({ email: [tr("places.err.invite.emailTaken")] });
+  if (clash === "initials") {
+    throw new ValidationError({
+      initials: [tr("places.err.invite.initialsTaken", { initials: input.initials })],
     });
-    await tx.verification.deleteMany({
-      where: { identifier: { equals: input.email, mode: "insensitive" } },
-    });
-    const inviter = actor.id
-      ? await tx.user.findUnique({ where: { id: actor.id }, select: { id: true } })
-      : null;
-    const row = await tx.invitation.create({
-      data: {
-        ...input,
-        tokenHash: inviteHash(token),
-        invitedById: inviter?.id,
-        expiresAt: new Date(Date.now() + INVITE_TTL_MS),
-      },
-    });
-    await audit({
-      action: "UserInvited",
-      entityType: "user",
-      entityId: input.email,
-      data: { invitationId: row.id, email: input.email, name: input.name, role: input.role },
-    });
+  }
+  const open = await tx.invitation.count({
+    where: {
+      email: { equals: input.email, mode: "insensitive" },
+      acceptedAt: null,
+      revokedAt: null,
+    },
+  });
+  if (open > 0) throw new ValidationError({ email: [tr("places.err.invite.openExists")] });
+  await tx.verification.deleteMany({
+    where: { identifier: { equals: input.email, mode: "insensitive" } },
+  });
+  const inviter = actor.id
+    ? await tx.user.findUnique({ where: { id: actor.id }, select: { id: true } })
+    : null;
+  const row = await tx.invitation.create({
+    data: {
+      ...input,
+      tokenHash: inviteHash(token),
+      invitedById: inviter?.id,
+      expiresAt: new Date(Date.now() + INVITE_TTL_MS),
+    },
+  });
+  await audit({
+    action: "UserInvited",
+    entityType: "user",
+    entityId: input.email,
+    data: { invitationId: row.id, email: input.email, name: input.name, role: input.role },
   });
   return token;
 }
@@ -214,7 +229,7 @@ export async function resolveInvite(token: string): Promise<InviteRecord> {
  * Which unique User field an invitee would collide with, if any. Emails are
  * compared case-insensitively because Better Auth lower-cases them at sign-in.
  */
-async function findInviteClash(
+export async function findInviteClash(
   tx: Tx,
   email: string,
   initials: string,
@@ -290,6 +305,34 @@ export async function acceptInvite(
         data: { acceptedAt: new Date(), tokenHash: null },
       });
       await tx.verification.deleteMany({ where: { id: invite.id } });
+      const others = await tx.invitation.findMany({
+        where: {
+          id: { not: invite.id },
+          email: { equals: email, mode: "insensitive" },
+          acceptedAt: null,
+          revokedAt: null,
+        },
+        select: { id: true },
+      });
+      if (others.length) {
+        const ids = others.map((row) => row.id);
+        await tx.invitation.updateMany({
+          where: { id: { in: ids } },
+          data: { revokedAt: new Date(), tokenHash: null },
+        });
+        await tx.verification.deleteMany({ where: { id: { in: ids } } });
+      }
+      await tx.verification.deleteMany({
+        where: { identifier: { equals: email, mode: "insensitive" } },
+      });
+      for (const other of others) {
+        await audit({
+          action: "InvitationRevoked",
+          entityType: "user",
+          entityId: email,
+          data: { invitationId: other.id, supersededBy: invite.id },
+        });
+      }
       await audit({
         action: "InviteAccepted",
         entityType: "user",

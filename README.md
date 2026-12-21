@@ -38,8 +38,10 @@ are off until the operator configures them.
 - **Phone app** — an installable web app at `/m` (no app store, no native wrapper). It captures
   tickets, tasks and notes through an offline queue that replays exactly once, and also shows
   rooms, events, stock, projects, the board, the timesheet timer, notifications and search.
-- **Accounts and two-factor sign-in** — invitation-only. The public HTTP sign-up endpoint is
-  disabled; admins create one-time invitation links at `/admin/users`. Every user can turn on
+- **Accounts and two-factor sign-in** — invitation-only by default. The public HTTP sign-up
+  endpoint is disabled; admins create one-time invitation links at `/admin/users`. With working
+  email, `/admin/sign-up` can switch on request access: people from allowed email domains ask at
+  `/request-access`, confirm their address, and an admin approves them into an invitation. Every user can turn on
   two-factor authentication on `/account`: a TOTP code from an authenticator app, with one-time
   backup codes. `REQUIRE_ADMIN_TWO_FACTOR=true` makes it mandatory for admins; it is optional for
   everyone otherwise.

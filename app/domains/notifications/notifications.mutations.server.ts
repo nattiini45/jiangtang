@@ -109,6 +109,14 @@ export async function markAllNotificationsRead(actor: AuditActor): Promise<numbe
   return result.count;
 }
 
+/** Marks every unread notification about one entity as read, for all recipients. */
+export async function markEntityNotificationsRead(type: NotificationType, entityId: string) {
+  await db.notification.updateMany({
+    where: { type, entityId, readAt: null },
+    data: { readAt: new Date() },
+  });
+}
+
 export async function pruneReadNotifications(cutoff: Date): Promise<number> {
   return (await db.notification.deleteMany({ where: { readAt: { lt: cutoff } } })).count;
 }

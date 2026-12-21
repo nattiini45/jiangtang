@@ -169,6 +169,7 @@ const FOLDERS: Record<string, readonly string[]> = {
     "UserPermission",
     "Verification",
     "Invitation",
+    "AccessRequest",
     "Account",
     "Session",
     "TwoFactor",

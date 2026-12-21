@@ -1,6 +1,8 @@
 import type { notificationsDe } from "../de/notifications";
 
 export const notificationsEn = {
+  "notifications.type.ACCESS_REQUESTED": "{title} asks for access",
+  "notifications.email.subject.ACCESS_REQUESTED": "Access request: {item}",
   "notifications.meta.list": "Notifications · Jiangtang",
   "notifications.title": "Notifications",
   "notifications.subtitle": "Assignments, due dates, booking conflicts, warranty expiries.",
