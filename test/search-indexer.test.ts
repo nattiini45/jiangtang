@@ -639,27 +639,33 @@ describe("tsv lexical arm", () => {
 
 /**
  * Holds every write to "Chunk" back while reads stay open, so that all runs started
- * in \`start\` get as far as they can before any of them commits.
+ * in `start` get as far as they can before any of them commits. `blocked` is the number of
+ * sessions that must be waiting in the database first; runs queued in the process never are.
  */
-async function whileChunkWritesWait<T>(start: (writerWaits: () => Promise<void>) => Promise<T>) {
+async function whileChunkWritesWait<T>(
+  start: (writerWaits: () => Promise<void>) => Promise<T>,
+  blocked = 1,
+) {
   const gate = new Client({ connectionString: process.env.DATABASE_URL });
   await gate.connect();
   const waiting = async () => {
     const res = await gate.query<{ n: number }>(
       `SELECT count(*)::int AS n FROM pg_locks WHERE NOT granted
+       AND (locktype = 'advisory' OR relation = '"Chunk"'::regclass)
        AND pid IN (SELECT pid FROM pg_stat_activity WHERE datname = current_database())`,
     );
     return res.rows[0]!.n;
   };
-  const writerWaits = () =>
-    vi.waitFor(async () => expect(await waiting()).toBeGreaterThan(0), { timeout: 10_000 });
+  const atLeast = (n: number, timeout: number) =>
+    vi.waitFor(async () => expect(await waiting()).toBeGreaterThanOrEqual(n), { timeout });
+  const writerWaits = () => atLeast(1, 10_000);
   try {
     await gate.query("BEGIN");
     await gate.query(`LOCK TABLE "Chunk" IN SHARE MODE`);
     const result = await start(writerWaits);
-    await writerWaits();
-    // A second run either blocks too or queues without reaching the database.
-    await vi.waitFor(async () => expect(await waiting()).toBeGreaterThan(1), 500).catch(() => {});
+    await atLeast(blocked, 10_000);
+    // Without a queue a second run would block as well: give it the time to get there.
+    if (blocked === 1) await atLeast(2, 500).catch(() => {});
     await gate.query("COMMIT");
     return result;
   } finally {
@@ -731,12 +737,15 @@ describe("concurrent runs for one source", () => {
     vi.resetModules();
     const other = await import("~/lib/search/indexer.server");
     expect(other.reindexSource).not.toBe(reindexSource);
-    const { runs } = await whileChunkWritesWait(async () => ({
-      runs: Promise.allSettled([
-        reindexSource("INVENTORY_ITEM", id),
-        other.reindexSource("INVENTORY_ITEM", id),
-      ]),
-    }));
+    const { runs } = await whileChunkWritesWait(
+      async () => ({
+        runs: Promise.allSettled([
+          reindexSource("INVENTORY_ITEM", id),
+          other.reindexSource("INVENTORY_ITEM", id),
+        ]),
+      }),
+      2,
+    );
     expect((await runs).map((r) => r.status)).toEqual(["fulfilled", "fulfilled"]);
     expect(await chunksOf("INVENTORY_ITEM")).toHaveLength(1);
   });
