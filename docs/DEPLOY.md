@@ -25,9 +25,11 @@ Production is supported on **Linux amd64 only**: the WAL-G release binary baked 
 image is an amd64 build.
 
 An existing database needs no manual step when the image moves from `pgvector` 0.8.7 to 1.0.0:
-the indexes are read as they are, without a reindex, and the previous image still starts on the
-same volume if you have to go back. The extension's version in the database stays at 0.8.7. To
-advance it, which is optional, run this once after the update:
+the indexes are used as they are, without a reindex. The database image is built from this
+repository, so it changes when you rebuild it (`docker compose up -d --build`); the previous image
+still starts on the same volume if you have to go back. The extension's version in the database
+stays at 0.8.7. To advance it, which is optional and can also be followed by going back, run this
+once after the update:
 
 ```bash
 docker compose exec postgres psql -U jiangtang -d jiangtang -c 'ALTER EXTENSION vector UPDATE;'
