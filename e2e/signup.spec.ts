@@ -47,6 +47,11 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
+  // Confirming a request notifies every admin, and unread ones would show up in later specs.
+  const requests = await db.accessRequest.findMany({ where: mine, select: { id: true } });
+  await db.notification.deleteMany({
+    where: { entityId: { in: [...requests.map((row) => row.id), address("badge")] } },
+  });
   await db.accessRequest.deleteMany({ where: mine });
   await db.invitation.deleteMany({ where: mine });
   await db.mailDelivery.deleteMany({ where: { recipient: { endsWith: `@${DOMAIN}` } } });
@@ -81,6 +86,20 @@ async function seedLink(id: string) {
     },
   });
   return `/request-access/verify/${token}`;
+}
+
+/** The header badge is part of the screen an admin reaches from a notification. */
+async function seedUnreadNotification() {
+  const admin = await db.user.findUniqueOrThrow({ where: { email: process.env.ADMIN_EMAIL } });
+  await db.notification.create({
+    data: {
+      userId: admin.id,
+      type: "ACCESS_REQUESTED",
+      entityType: "accessRequest",
+      entityId: address("badge"),
+      data: { title: "Synthetic Applicant", email: address("badge") },
+    },
+  });
 }
 
 async function openQueue(page: Page, path = "/admin/sign-up") {
@@ -227,7 +246,10 @@ for (const screen of SCREENS) {
 
       test("no violations in either theme, width or density", async ({ page, baseURL }) => {
         let path = "/admin/sign-up";
-        if (screen === "admin") await seedQueue(51);
+        if (screen === "admin") {
+          await seedQueue(51);
+          await seedUnreadNotification();
+        }
         if (screen === "request") path = "/request-access";
         if (screen === "confirm" || screen === "confirmed") path = await seedLink(`axe${locale}`);
         if (screen === "confirmed") {
