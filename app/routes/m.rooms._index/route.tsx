@@ -41,7 +41,7 @@ export default function MobileRoomsIndex({ loaderData }: Route.ComponentProps) {
               to={`/m/rooms/${r.slug}`}
               className="hover:bg-hover active:bg-selected flex min-h-12 flex-wrap items-center gap-3 px-3 py-3 transition-colors duration-80"
             >
-              <div className="min-w-0 flex-1">
+              <div className="min-w-40 flex-1">
                 <p className="text-sm font-semibold">{r.name}</p>
                 <p className="text-muted-foreground nums text-xs">
                   {r.roomNumber ? <span className="font-mono">{r.roomNumber}</span> : null}
@@ -49,7 +49,7 @@ export default function MobileRoomsIndex({ loaderData }: Route.ComponentProps) {
                   {r.campusName || (r.roomNumber ? null : "—")}
                 </p>
               </div>
-              <span className="flex max-w-full min-w-0 flex-wrap items-center justify-end gap-1">
+              <span className="ml-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-1">
                 <HallBadges summary={r.shownState} />
               </span>
             </Link>
