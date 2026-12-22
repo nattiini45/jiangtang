@@ -12,12 +12,16 @@ export async function listRoomFunctions() {
     include: { kinds: { include: { kind: { select: { id: true, name: true } } } } },
     orderBy: [{ position: "asc" }, { id: "asc" }],
   });
-  return functions.map((row) => ({
-    ...row,
-    name:
-      (!row.renamed && library.functions.find((entry) => entry.key === row.systemKey)?.[locale]) ||
-      row.name,
-  }));
+  return functions.map((row) => {
+    const seeded = row.renamed
+      ? undefined
+      : library.functions.find((entry) => entry.key === row.systemKey);
+    return {
+      ...row,
+      name: seeded?.[locale] || row.name,
+      plural: Boolean(seeded && "plural" in seeded),
+    };
+  });
 }
 
 export async function getFunctionStates({
@@ -182,6 +186,7 @@ export async function getFunctionStates({
             functionId: definition.id,
             systemKey: definition.systemKey,
             name: definition.name,
+            plural: definition.plural,
             expected: isExpected,
             hasCarrier,
             expectationNote:

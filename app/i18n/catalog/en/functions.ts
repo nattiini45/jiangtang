@@ -1,6 +1,16 @@
 import type { functionsDe } from "../de/functions";
 export const functionsEn = {
   "functions.state.MISSING": "Missing",
+  "functions.hall.down": "{name} doesn't work",
+  "functions.hall.downPlural": "{name} don't work",
+  "functions.hall.limited": "{name} limited",
+  "functions.hall.moreDown.one": "1 more doesn't work",
+  "functions.hall.moreDown": "{count} more don't work",
+  "functions.hall.moreLimited": "{count} limited",
+  "functions.hall.openFaults.one": "1 open fault",
+  "functions.hall.openFaults": "{count} open faults",
+  "functions.hall.moreFaults.one": "1 more fault",
+  "functions.hall.moreFaults": "{count} more faults",
   "functions.missing": "No carrier device in this room. This is a gap, not a fault.",
   "functions.types.label": "Room type",
   "functions.types.none": "No room type",
