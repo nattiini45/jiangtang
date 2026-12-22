@@ -36,22 +36,30 @@ const policyForm = z.object({
 const choice =
   "grid size-5 shrink-0 place-items-center rounded-full border border-input focus-visible:outline-2 focus-visible:outline-ring data-checked:bg-selected data-disabled:opacity-50";
 
-export async function loader({ request }: Route.LoaderArgs) {
-  await requireRole(request, "ADMIN");
-  const [policy, mailReady, total] = await Promise.all([
-    getSignupPolicy(),
-    accountMailReady(),
-    countAccessRequests(),
-  ]);
-  // A page past the end, e.g. after its last request was decided, shows the last one.
-  const asked = Number(new URL(request.url).searchParams.get("page"));
+// A page past the end, e.g. after its last request was decided, shows the last one.
+async function readQueue(asked: number) {
+  const total = await countAccessRequests();
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Number.isInteger(asked) ? Math.min(Math.max(asked, 1), pages) : 1;
   const requests = await listAccessRequests({
     offset: (page - 1) * PAGE_SIZE,
     limit: PAGE_SIZE,
   });
-  return data({ policy, mailReady, requests, total, page }, noStore);
+  return { requests, total, page };
+}
+
+export async function loader({ request }: Route.LoaderArgs) {
+  await requireRole(request, "ADMIN");
+  const asked = Number(new URL(request.url).searchParams.get("page"));
+  const [policy, mailReady, first] = await Promise.all([
+    getSignupPolicy(),
+    accountMailReady(),
+    readQueue(asked),
+  ]);
+  // Someone else can decide the last request of a page between the count and the read.
+  const emptied = first.requests.length === 0 && first.page > 1;
+  const queue = emptied ? await readQueue(asked) : first;
+  return data({ policy, mailReady, ...queue }, noStore);
 }
 
 export async function action({ request }: Route.ActionArgs) {
