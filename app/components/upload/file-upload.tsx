@@ -23,7 +23,7 @@ export function FileUpload({
   const nav = useNavigation();
   const [params] = useSearchParams();
   const uploadError = params.get("uploadError");
-  const busy = nav.state !== "idle";
+  const busy = nav.formAction === "/attachments/upload";
 
   return (
     <div className="flex flex-col gap-1.5">

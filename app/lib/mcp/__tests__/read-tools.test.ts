@@ -29,6 +29,9 @@ const { db } = vi.hoisted(() => {
       eventRoomBooking: model(),
       equipmentAllocation: model(),
       ticket: model(),
+      roomFunction: model(),
+      roomCheck: model(),
+      functionOverride: model(),
       task: model(),
       project: model(),
       note: model(),
@@ -242,9 +245,9 @@ describe("read-only MCP coverage", () => {
 
   it("pages duplicate-named rooms with an ID tiebreak and one lookahead row", async () => {
     db.room.findMany.mockResolvedValue([
-      { id: "b", name: "Studio", _count: { equipment: 0 } },
-      { id: "c", name: "Studio", _count: { equipment: 0 } },
-      { id: "d", name: "Studio", _count: { equipment: 0 } },
+      { id: "b", name: "Studio", _count: { equipment: 0 }, functionExpectations: [] },
+      { id: "c", name: "Studio", _count: { equipment: 0 }, functionExpectations: [] },
+      { id: "d", name: "Studio", _count: { equipment: 0 }, functionExpectations: [] },
     ]);
     expect(await result("list_rooms", { offset: 1, limit: 2 })).toMatchObject({
       items: [
@@ -256,7 +259,9 @@ describe("read-only MCP coverage", () => {
     expect(db.room.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ skip: 1, take: 3, orderBy: [{ name: "asc" }, { id: "asc" }] }),
     );
-    db.room.findMany.mockResolvedValue([{ id: "d", name: "Studio", _count: { equipment: 0 } }]);
+    db.room.findMany.mockResolvedValue([
+      { id: "d", name: "Studio", _count: { equipment: 0 }, functionExpectations: [] },
+    ]);
     expect(await result("list_rooms", { offset: 3, limit: 2 })).toMatchObject({
       items: [{ id: "d" }],
       nextOffset: null,

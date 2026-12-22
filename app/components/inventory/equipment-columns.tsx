@@ -1,15 +1,25 @@
 import { Link } from "react-router";
-import { MonoCell, StatusCell, type ColumnDef } from "~/components/data-grid";
+import { MonoCell, type ColumnDef } from "~/components/data-grid";
 import type { EquipmentListRow } from "~/domains/inventory/inventory.queries.server";
 import type { Translate } from "~/i18n";
 import type { Locale } from "~/i18n/locales";
+import { shownDeviceState, type Severity } from "~/domains/functions/hall-faults";
+import { DeviceStateBadge } from "~/components/rooms/fault-badges";
 
 const dash = <span className="text-muted-foreground">—</span>;
 
-export function equipmentColumns<T extends EquipmentListRow = EquipmentListRow>(
+type Row = EquipmentListRow & { faultImpact?: Severity | null };
+
+export function equipmentColumns<T extends Row = Row>(
   t: Translate,
   _locale: Locale,
 ): ColumnDef<T>[] {
+  const state = (row: Row) => {
+    const shown = shownDeviceState(row.status, row.faultImpact ?? null);
+    return shown === "DOWN" || shown === "LIMITED"
+      ? t(`functions.state.${shown}`)
+      : t(`status.equipment.${shown}`);
+  };
   return [
     {
       accessorKey: "name",
@@ -70,10 +80,13 @@ export function equipmentColumns<T extends EquipmentListRow = EquipmentListRow>(
       ),
     },
     {
-      accessorKey: "status",
-      meta: { sizing: "short", searchText: (row) => t(`status.equipment.${row.status}`) },
+      id: "status",
+      accessorFn: state,
+      meta: { sizing: "short", searchText: state },
       header: t("inventory.col.status"),
-      cell: ({ row }) => <StatusCell kind="equipment" value={row.original.status} />,
+      cell: ({ row }) => (
+        <DeviceStateBadge status={row.original.status} impact={row.original.faultImpact ?? null} />
+      ),
     },
   ];
 }

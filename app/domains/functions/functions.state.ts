@@ -4,6 +4,7 @@ import type {
   FaultImpact,
   FunctionRole,
 } from "~/generated/prisma/client";
+import { deviceImpact } from "./hall-faults";
 
 type Device = {
   id: string;
@@ -37,23 +38,23 @@ export function deriveFunctionState(
     deviceId?: string;
     ticketId?: string;
   }[] = [];
+  const ownFaults = (device: Device) =>
+    faults.filter((fault) => !fault.functionId && fault.equipmentId === device.id);
+  const spared = (device: Device) => device.substitutedBy?.status === "OPERATIONAL";
   const out = (device: Device) =>
-    !(device.substitutedBy?.status === "OPERATIONAL") &&
-    (device.status !== "OPERATIONAL" ||
-      faults.some((fault) => !fault.functionId && fault.equipmentId === device.id));
+    !spared(device) &&
+    (device.status !== "OPERATIONAL" || deviceImpact(ownFaults(device), device.id) === "DOWN");
   const carriers = devices.filter((device) => device.role === "CARRIER");
   const allOut = carriers.length > 0 && carriers.every(out);
   for (const device of devices) {
-    if (!out(device)) continue;
-    const deviceFaults = faults.filter(
-      (fault) => !fault.functionId && fault.equipmentId === device.id,
-    );
+    const deviceFaults = ownFaults(device);
+    if (spared(device) || (device.status === "OPERATIONAL" && !deviceFaults.length)) continue;
     const times = [
       ...(device.status !== "OPERATIONAL" ? [device.statusSince] : []),
       ...deviceFaults.map((fault) => fault.occurredAt),
     ];
     evidence.push({
-      state: device.role === "CARRIER" && allOut ? "DOWN" : "LIMITED",
+      state: device.role === "CARRIER" && allOut && out(device) ? "DOWN" : "LIMITED",
       since: times.some((time) => time === null)
         ? null
         : new Date(Math.min(...times.map((time) => time!.getTime()))),

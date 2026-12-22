@@ -19,6 +19,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const unreadNotifications = await unreadNotificationCount(user.id);
   return {
     user: {
+      id: user.id,
       name: user.name,
       email: user.email,
       role: user.role,

@@ -396,6 +396,17 @@ returns limited and non-working room functions across rooms, oldest evidence fir
 `DOWN` or `LIMITED`; unknown starts sort first. Each row includes room identity, open faults,
 device evidence and assignees. It uses the same computation as the room page.
 
+For an open fault that names a device but no function, its impact decides how the device counts:
+with `LIMITED`, the functions that depend on it are limited rather than not working.
+
+Room and equipment reads keep `status` as the stored value and add `shownState`, which is what
+the workspace shows while faults are open. For a room it is an object: `label` is the text shown
+beside the room's name, `stored` is the typed status when it is still shown (null when open faults
+replace `ALL_GOOD`), `worst` names the worst affected function, and `moreDown`, `moreLimited`
+and `openFaults` count the rest. For equipment it is the status, or `DOWN` or `LIMITED` while an
+open fault names an `OPERATIONAL` device. The `status` filters of `list_rooms` and
+`list_equipment` match the stored value.
+
 `create_ticket` accepts `functionId` (or a library `functionKey`) and `impact` (`DOWN` or
 `LIMITED`). An impact is only valid for an `INCIDENT`; a missing impact counts as limited.
 The function must be served in the selected room, and an optional device must belong to that

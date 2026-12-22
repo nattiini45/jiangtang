@@ -12161,6 +12161,7 @@
       "key": "sound",
       "de": "Ton und Mikrofone",
       "en": "Sound and microphones",
+      "plural": true,
       "carriers": ["microphone", "audio_equipment", "loudspeaker", "wireless_receiver"],
       "paths": ["dsp", "amplifier", "mixer", "matrix", "presentation_switcher"],
       "keywords": { "de": ["Mikro", "Ton"], "en": ["microphone", "sound"] },
@@ -12179,6 +12180,7 @@
       "key": "lectern_connections",
       "de": "Pultanschlüsse",
       "en": "Lectern connections",
+      "plural": true,
       "carriers": [
         "connection_panel",
         "media_desk",

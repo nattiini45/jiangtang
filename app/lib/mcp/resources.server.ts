@@ -67,15 +67,21 @@ export function registerResources(server: McpServer, context: McpContext): void 
     {
       name: "rooms",
       query: async () =>
-        (await withCustomValues("ROOM", await listRooms({}, { limit: 51 }))).map(
-          withRoomBookingAction,
-        ),
+        (
+          await withShownRoomState(
+            await withCustomValues("ROOM", await listRooms({}, { limit: 51 })),
+          )
+        ).map(withRoomBookingAction),
       tool: "list_rooms",
     },
     {
       name: "equipment",
       query: async () =>
-        (await withCustomValues("EQUIPMENT", await listEquipment({}, { limit: 51 })))
+        (
+          await withShownDeviceState(
+            await withCustomValues("EQUIPMENT", await listEquipment({}, { limit: 51 })),
+          )
+        )
           .map(withMcpEquipmentKind)
           .map(withEquipmentAllocationAction),
       tool: "list_equipment",
@@ -196,3 +202,4 @@ import {
   withRoomBookingAction,
   withEquipmentAllocationAction,
 } from "~/domains/events/events.health-policy";
+import { withShownDeviceState, withShownRoomState } from "~/domains/functions/hall-faults.server";

@@ -23,6 +23,7 @@ import {
   updateCampus,
 } from "~/domains/rooms/rooms.mutations.server";
 import { RoomStatus } from "~/generated/prisma/enums";
+import { withShownRoomState } from "~/domains/functions/hall-faults.server";
 import { statusToken } from "~/lib/status";
 import { DataGrid } from "~/components/data-grid";
 import { roomColumns } from "~/components/rooms/room-columns";
@@ -59,9 +60,12 @@ export async function loader({ request }: Route.LoaderArgs) {
   // manage-campuses view both need them.
   const campuses = await listCampuses();
   const columnConfig = await getListColumns("ROOM", user.role === "ADMIN");
+  const listed = await withShownRoomState(
+    manage ? [] : await listRooms({ campusId, status, kindId }),
+  );
   const rooms = await withListValues(
     "ROOM",
-    manage ? [] : await listRooms({ campusId, status, kindId }),
+    status === "ALL_GOOD" ? listed.filter((room) => room.shownState.stored !== null) : listed,
     columnConfig.columns,
   );
   const kinds = await listDeviceKinds();
@@ -153,38 +157,42 @@ export default function RoomsList({ loaderData, actionData }: Route.ComponentPro
   const t = useT();
   const [selected, setSelected] = React.useState<string[]>([]);
   const { rooms, campuses, manage, filters, kinds, columnConfig, canConfigure } = loaderData;
+  const namesFaults = rooms.some((room) => room.shownState.worst || room.shownState.openFaults);
   const columns = React.useMemo(
     () =>
-      withFieldColumns(roomColumns<(typeof rooms)[number]>(t), columnConfig, locale).map(
-        (column) =>
-          column.id === "name" || ("accessorKey" in column && column.accessorKey === "name")
-            ? {
-                ...column,
-                cell: (context: CellContext<(typeof rooms)[number], unknown>) => (
-                  <div className="flex min-w-0 items-center gap-2">
-                    <Checkbox
-                      aria-label={t("functions.types.select", { name: context.row.original.name })}
-                      checked={selected.includes(context.row.original.id)}
-                      onCheckedChange={(checked) =>
-                        setSelected((ids) =>
-                          checked
-                            ? [...ids, context.row.original.id]
-                            : ids.filter((id) => id !== context.row.original.id),
-                        )
-                      }
-                      className="flex size-5 shrink-0 items-center justify-center rounded-sm shadow-[inset_0_0_0_1px_var(--input)] data-checked:bg-selected"
-                    >
-                      <CheckboxIndicator>
-                        <Check aria-hidden className="size-4" />
-                      </CheckboxIndicator>
-                    </Checkbox>
-                    {flexRender(column.cell, context)}
-                  </div>
-                ),
-              }
-            : column,
+      withFieldColumns(
+        roomColumns<(typeof rooms)[number]>(t, namesFaults),
+        columnConfig,
+        locale,
+      ).map((column) =>
+        column.id === "name" || ("accessorKey" in column && column.accessorKey === "name")
+          ? {
+              ...column,
+              cell: (context: CellContext<(typeof rooms)[number], unknown>) => (
+                <div className="flex min-w-0 items-center gap-2">
+                  <Checkbox
+                    aria-label={t("functions.types.select", { name: context.row.original.name })}
+                    checked={selected.includes(context.row.original.id)}
+                    onCheckedChange={(checked) =>
+                      setSelected((ids) =>
+                        checked
+                          ? [...ids, context.row.original.id]
+                          : ids.filter((id) => id !== context.row.original.id),
+                      )
+                    }
+                    className="flex size-5 shrink-0 items-center justify-center rounded-sm shadow-[inset_0_0_0_1px_var(--input)] data-checked:bg-selected"
+                  >
+                    <CheckboxIndicator>
+                      <Check aria-hidden className="size-4" />
+                    </CheckboxIndicator>
+                  </Checkbox>
+                  {flexRender(column.cell, context)}
+                </div>
+              ),
+            }
+          : column,
       ),
-    [t, columnConfig, locale, selected],
+    [t, columnConfig, locale, selected, namesFaults],
   );
   const builtins = roomColumns(t).map((column) => ({
     id: String(column.id ?? ("accessorKey" in column ? column.accessorKey : "")),

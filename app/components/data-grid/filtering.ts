@@ -5,6 +5,12 @@ export type ColumnDef<TData, TValue = unknown> = TableColumnDef<TData, TValue> &
   meta?: {
     sizing?: "short" | "text";
     searchText?: (row: TData, locale: Locale) => string | null | undefined;
+    /** Width of a row's cell when it shows less than searchText, such as one badge and a count. */
+    rowWidth?: (row: TData, locale: Locale, textWidth: (text: string) => number) => number;
+    minWidth?: number;
+    maxWidth?: number;
+    /** Narrows before the other text columns when the table is short of room. */
+    givesWay?: boolean;
   };
 };
 

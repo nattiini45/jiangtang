@@ -12,12 +12,16 @@ export async function listRoomFunctions() {
     include: { kinds: { include: { kind: { select: { id: true, name: true } } } } },
     orderBy: [{ position: "asc" }, { id: "asc" }],
   });
-  return functions.map((row) => ({
-    ...row,
-    name:
-      (!row.renamed && library.functions.find((entry) => entry.key === row.systemKey)?.[locale]) ||
-      row.name,
-  }));
+  return functions.map((row) => {
+    const seeded = row.renamed
+      ? undefined
+      : library.functions.find((entry) => entry.key === row.systemKey);
+    return {
+      ...row,
+      name: seeded?.[locale] || row.name,
+      plural: Boolean(seeded && "plural" in seeded),
+    };
+  });
 }
 
 export async function getFunctionStates({
@@ -182,6 +186,7 @@ export async function getFunctionStates({
             functionId: definition.id,
             systemKey: definition.systemKey,
             name: definition.name,
+            plural: definition.plural,
             expected: isExpected,
             hasCarrier,
             expectationNote:
@@ -219,9 +224,9 @@ export async function listNotWorking(
     unassigned?: boolean;
     newestFirst?: boolean;
   } = {},
+  states?: RoomFunctionState[],
 ) {
-  const states = await getFunctionStates();
-  return states
+  return (states ?? (await getFunctionStates()))
     .filter(
       (row) =>
         (row.state === "DOWN" || row.state === "LIMITED") &&
@@ -232,12 +237,19 @@ export async function listNotWorking(
         (!options.state || row.state === options.state) &&
         (!options.unassigned || row.faults.every((fault) => !fault.assignees.length)),
     )
-    .sort((a, b) => {
-      const age = (a.since?.getTime() ?? -Infinity) - (b.since?.getTime() ?? -Infinity);
-      return Number.isNaN(age) || age === 0
-        ? a.roomName.localeCompare(b.roomName) || a.functionId.localeCompare(b.functionId)
-        : options.newestFirst
-          ? -age
-          : age;
-    });
+    .sort(
+      (a, b) =>
+        compareByAge(a, b, options.newestFirst) ||
+        a.roomName.localeCompare(b.roomName) ||
+        a.functionId.localeCompare(b.functionId),
+    );
+}
+
+export function compareByAge(
+  a: { since: Date | null },
+  b: { since: Date | null },
+  newestFirst?: boolean,
+) {
+  const age = (a.since?.getTime() ?? -Infinity) - (b.since?.getTime() ?? -Infinity);
+  return Number.isNaN(age) ? 0 : newestFirst ? -age : age;
 }

@@ -2,7 +2,8 @@ import { Link } from "react-router";
 import type { Route } from "./+types/route";
 import { requireUser } from "~/lib/auth.server";
 import { listRooms } from "~/domains/rooms/rooms.queries.server";
-import { StatusBadge } from "~/components/ui/status-badge";
+import { HallBadges } from "~/components/rooms/fault-badges";
+import { withShownRoomState } from "~/domains/functions/hall-faults.server";
 import { EmptyState } from "~/components/states/empty-state";
 import { DoorOpen } from "lucide-react";
 import { t as translate } from "~/i18n";
@@ -20,7 +21,7 @@ export function meta({ matches }: Route.MetaArgs) {
 
 export async function loader({ request }: Route.LoaderArgs) {
   await requireUser(request);
-  const rooms = await listRooms();
+  const rooms = await withShownRoomState(await listRooms());
   return { rooms };
 }
 
@@ -40,7 +41,7 @@ export default function MobileRoomsIndex({ loaderData }: Route.ComponentProps) {
               to={`/m/rooms/${r.slug}`}
               className="hover:bg-hover active:bg-selected flex min-h-12 flex-wrap items-center gap-3 px-3 py-3 transition-colors duration-80"
             >
-              <div className="min-w-0 flex-1">
+              <div className="min-w-40 flex-1">
                 <p className="text-sm font-semibold">{r.name}</p>
                 <p className="text-muted-foreground nums text-xs">
                   {r.roomNumber ? <span className="font-mono">{r.roomNumber}</span> : null}
@@ -48,7 +49,9 @@ export default function MobileRoomsIndex({ loaderData }: Route.ComponentProps) {
                   {r.campusName || (r.roomNumber ? null : "—")}
                 </p>
               </div>
-              <StatusBadge kind="room" value={r.status} />
+              <span className="ml-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-1">
+                <HallBadges summary={r.shownState} />
+              </span>
             </Link>
           </li>
         ))}

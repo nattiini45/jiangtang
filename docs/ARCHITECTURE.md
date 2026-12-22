@@ -286,6 +286,12 @@ test, and weakening one needs a deliberate review.
   with the authenticated actor in the same transaction. RETIRED equipment cannot be overridden;
   existing reservations and service-window behavior stay unchanged. Asset locks serialize health
   changes through the reservation commit, while EXCLUDE remains the final overlap protection.
+- **Shown status is derived; booking reads the stored one.** `Room.status` and `Equipment.status`
+  are typed by people, and no fault or ticket writes them. Room and device pages, lists, search
+  snippets and the MCP `shownState` fields combine the stored value with the open incidents
+  (`app/domains/functions/hall-faults.ts`), so a hall or a device with an open fault is never shown
+  as fine. Booking and the health exceptions above read the stored values only: an open fault does
+  not block or flag a reservation.
 - **Append-only audit.** `ActivityLog` is written in the same transaction as each mutation through
   `txWithAudit` in `app/lib/audit.server.ts`. A trigger (`ENABLE ALWAYS`) rejects `UPDATE` and
   `DELETE` unless a transaction-local setting, `jiangtang.audit_bypass`, is on. Only the two

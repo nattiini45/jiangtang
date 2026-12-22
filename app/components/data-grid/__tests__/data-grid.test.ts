@@ -48,6 +48,15 @@ describe("DataGrid column widths", () => {
     expect(widths.notes).toBeGreaterThanOrEqual(160);
     expect(layoutWidths(columns, 200, {})).toEqual({ name: 160, status: 100, notes: 160 });
   });
+  it("narrows the column that gives way before the others", () => {
+    const yielding = [
+      { id: "name", short: false, content: 200, min: 142 },
+      { id: "status", short: true, content: 300, max: 320 },
+      { id: "notes", short: false, content: 200, min: 64, givesWay: true },
+    ];
+    expect(layoutWidths(yielding, 600, {})).toEqual({ name: 200, status: 300, notes: 100 });
+    expect(layoutWidths(yielding, 522, {})).toEqual({ name: 158, status: 300, notes: 64 });
+  });
   it("keeps resized columns fixed while other text uses the remaining space", () => {
     expect(layoutWidths(columns, 1000, { notes: 450 })).toEqual({
       name: 450,

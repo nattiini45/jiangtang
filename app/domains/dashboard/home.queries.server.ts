@@ -5,6 +5,7 @@ import {
   getFunctionStates,
   type RoomFunctionState,
 } from "~/domains/functions/functions.queries.server";
+import { listRoomFaultRows } from "~/domains/functions/hall-faults.server";
 import { readHomeLayout } from "./home-layout";
 import { listHomeChanges } from "./home-activity.queries.server";
 import { myOpenTicketWorkWhere } from "~/domains/tickets/tickets.queries.server";
@@ -70,8 +71,11 @@ export async function getHome(userId: string, now = new Date()) {
       listHomeChanges(undefined, 8),
     ]);
 
-  const faults = functions
-    .filter((row) => row.state === "DOWN" || row.state === "LIMITED")
+  const faults = [
+    ...functions.filter((row) => row.state === "DOWN" || row.state === "LIMITED"),
+    ...(await listRoomFaultRows(functions)),
+  ]
+    .map((row) => ({ ...row, key: row.functionId ?? row.faults[0].id }))
     .sort((a, b) => {
       const age = (a.since?.getTime() ?? -Infinity) - (b.since?.getTime() ?? -Infinity);
       return Number.isNaN(age) || age === 0 ? a.roomName.localeCompare(b.roomName) : age;
@@ -86,10 +90,11 @@ export async function getHome(userId: string, now = new Date()) {
       number: first.roomNumber,
       location: [first.campusName, first.buildingName].filter(Boolean).join(" · "),
       since: first.since,
-      functions: rows.map((row) => ({ id: row.functionId, name: row.name, state: row.state })),
+      functions: rows.map((row) => ({ id: row.key, name: row.name, state: row.state })),
       fault:
-        rows.flatMap((row) => row.faults).sort((a, b) => +a.occurredAt - +b.occurredAt)[0]?.title ??
-        first.manualReason,
+        rows
+          .flatMap<{ title: string; occurredAt: Date }>((row) => row.faults)
+          .sort((a, b) => +a.occurredAt - +b.occurredAt)[0]?.title ?? first.manualReason,
     };
   });
   const work = [
@@ -115,7 +120,11 @@ export async function getHome(userId: string, now = new Date()) {
     layout: readHomeLayout(user.homeLayout),
     date: dayIndexToDateKey(day),
     now,
-    faults: { rooms: rooms.slice(0, 8), roomCount: rooms.length, functionCount: faults.length },
+    faults: {
+      rooms: rooms.slice(0, 8),
+      roomCount: rooms.length,
+      functionCount: faults.filter((row) => row.functionId).length,
+    },
     due: await getHomeDue(functions, now),
     today: {
       count: events.length,
