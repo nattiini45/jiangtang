@@ -12,6 +12,7 @@ with any operator action, or an explicit statement that none is required.
 ### Added
 
 - **Accounts:** Admins can let people ask for an account. Under **Administration → Sign-up and sign-in** they choose invite only (the default) or request access, list the allowed e-mail domains, pick the role an approved account starts with, and can stop new invitations and approvals from granting the admin role. Request access can be chosen once e-mail delivery is enabled and a test message has been accepted.
+- **Accounts:** While new accounts are never admins, an admin invitation issued before the switch was turned on creates a member account when it is accepted or re-issued.
 - **Accounts:** With request access on, the sign-in page links to a short form. The person confirms their address with an e-mailed link that lasts 24 hours, and the form answers the same whether or not the address already has an account.
 - **Accounts:** Confirmed requests wait in a queue, 50 to a page, where an admin approves or declines them; approving sends an ordinary invitation. Admins hear about each confirmed request in the app and, unless they switch it off under **My account → Email notifications**, by e-mail. Each step is recorded in the audit history.
 
@@ -44,7 +45,7 @@ with any operator action, or an explicit statement that none is required.
   ```
 
 - Sign-up stays invite only until an admin changes it. Request access needs working e-mail (a saved and enabled SMTP connection, an accepted test message and `BETTER_AUTH_URL` set to the public origin) and at least one allowed domain. The form is offered only while that holds, so changing the SMTP settings closes it until a new test message is accepted.
-- "New accounts are never admins" refuses new admin invitations. An admin invitation that was already open when you switch it on keeps its role, so revoke any you no longer want.
+- With "New accounts are never admins" switched on, an admin invitation that is still open is listed as admin until it is re-issued or accepted, and then becomes a member one. Accounts that already exist keep their role, and the first-admin bootstrap is not affected.
 - The database image is built from this repository, so rebuild it to get pgvector 1.0.0. From a checkout, `docker compose up -d --build` does that. With a released app image, check out this version and run `docker compose build postgres && docker compose up -d`. No manual SQL is needed. `docs/DEPLOY.md` covers the optional `ALTER EXTENSION` step and how to go back. An externally managed PostgreSQL does not have to move to pgvector 1.0.0 for this release.
 - `pg-boss` upgrades its own `pgboss` schema, from version 48 to 49, the first time the app starts. No manual step is needed, and 0.3.0 keeps working against the upgraded queue.
 - The retention job runs when the app starts and daily after that. Its first run deletes invitations that were never accepted and that expired or were revoked more than 90 days ago.
