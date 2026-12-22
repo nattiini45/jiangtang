@@ -119,8 +119,12 @@ test("focus moves to the next request after a decision, and the result is announ
   await expect(announcement).toHaveText(`Anfrage von ${personName(2)}: Abgelehnt.`);
 });
 
-test("focus stays on a request that someone else has already decided", async ({ page }) => {
+test("a request someone else has already decided leaves the queue, and focus moves on", async ({
+  page,
+}) => {
   await seedQueue(2);
+  // Without live updates the page keeps showing the request after it has been decided elsewhere.
+  await page.route("**/api/realtime", (route) => route.abort());
   const queue = await openQueue(page);
   await db.accessRequest.updateMany({
     where: { email: address("p1") },
@@ -128,7 +132,8 @@ test("focus stays on a request that someone else has already decided", async ({ 
   });
   await decide(page, `Anfrage von ${personName(1)} ablehnen`);
   await expect(queue.getByRole("alert")).toHaveText("Über diese Anfrage wurde schon entschieden.");
-  await expect(queue.getByRole("listitem").filter({ hasText: personName(1) })).toBeFocused();
+  await expect(queue.getByRole("listitem")).toHaveCount(1);
+  await expect(queue.getByRole("listitem").filter({ hasText: personName(2) })).toBeFocused();
 });
 
 test("a long queue is paged and keeps the page across decisions", async ({ page }) => {
