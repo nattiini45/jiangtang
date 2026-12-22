@@ -87,6 +87,12 @@ async function deviceState(id: string) {
   return (await withShownDeviceState([device]))[0].shownState;
 }
 
+async function listed(roomId: string) {
+  return (await listRoomFaultRows(await getFunctionStates())).filter(
+    (row) => row.roomId === roomId,
+  );
+}
+
 async function listedAsAllGood() {
   const data = await loadRooms({
     request: new Request("http://localhost/rooms?status=ALL_GOOD"),
@@ -134,12 +140,12 @@ describe("what a hall shows from reporting to resolving", () => {
     const fault = await report({ roomId: room.id });
     expect((await shown(room.id)).label).toBe("1 open fault");
     expect(await listedAsAllGood()).not.toContain(room.id);
-    const rows = async () =>
-      (await listRoomFaultRows(await getFunctionStates())).filter((row) => row.roomId === room.id);
-    expect(await rows()).toMatchObject([{ anchor: `room-fault-${fault.id}`, functionId: null }]);
+    expect(await listed(room.id)).toMatchObject([
+      { anchor: `room-fault-${fault.id}`, functionId: null },
+    ]);
     await resolve(fault.id);
     expect((await shown(room.id)).label).toBe("All good");
-    expect(await rows()).toEqual([]);
+    expect(await listed(room.id)).toEqual([]);
   });
 
   it("keeps a working function but an open fault while a spare is in place", async () => {
@@ -147,9 +153,19 @@ describe("what a hall shows from reporting to resolving", () => {
     const device = await projector(room.id);
     const spare = await projector(null);
     await setSubstitution(actor, { spareId: spare.id, faultyId: device.id });
-    await report({ roomId: room.id, equipmentId: device.id, impact: "DOWN" });
+    const fault = await report({ roomId: room.id, equipmentId: device.id, impact: "DOWN" });
     expect(await shown(room.id)).toEqual({ label: "1 open fault", state: "NO_KNOWN_FAULT" });
     expect(await deviceState(device.id)).toBe("DOWN");
+    expect(await listed(room.id)).toMatchObject([
+      {
+        name: device.name,
+        state: "DOWN",
+        anchor: `function-${picture}`,
+        faults: [{ id: fault.id }],
+      },
+    ]);
+    await resolve(fault.id);
+    expect(await listed(room.id)).toEqual([]);
   });
 
   it("lets a newer state set by hand win for the function but still counts the fault", async () => {
@@ -164,6 +180,9 @@ describe("what a hall shows from reporting to resolving", () => {
     });
     expect(await shown(room.id)).toEqual({ label: "1 open fault", state: "WORKS" });
     expect(await deviceState(device.id)).toBe("DOWN");
+    expect(await listed(room.id)).toMatchObject([
+      { name: device.name, state: "DOWN", anchor: `function-${picture}` },
+    ]);
   });
 
   it("keeps a status somebody set after the fault is resolved", async () => {

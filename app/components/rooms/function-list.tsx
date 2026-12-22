@@ -269,7 +269,7 @@ export function FunctionList({
           growColumn="cause"
           stickyColumn="roomName"
           initialSorting={[{ id: "since", desc: false }]}
-          getRowId={(row) => `${row.roomId}-${row.anchor}`}
+          getRowId={(row) => `${row.roomId}-${row.functionId ?? row.faults[0].id}`}
           emptyMessage={t("functions.list.empty")}
           maxHeight="calc(100dvh - 290px)"
         />

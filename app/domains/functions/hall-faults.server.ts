@@ -112,9 +112,13 @@ export async function withShownDeviceState<
   }));
 }
 
-/** Faults no function row carries, shaped like a function row for the two fault lists. */
+/**
+ * Faults no broken function row carries, shaped like a function row for the two fault lists.
+ * A fault a spare or a hand-set state keeps out of the function's state still needs a repair.
+ */
 export async function listRoomFaultRows(states: RoomFunctionState[]) {
-  const faults = faultsWithoutFunction(await listOpenHallFaults(), states);
+  const broken = states.filter((row) => row.state === "DOWN" || row.state === "LIMITED");
+  const faults = faultsWithoutFunction(await listOpenHallFaults(), broken);
   const rooms = await db.room.findMany({
     where: { id: { in: faults.map((fault) => fault.hallId) } },
     select: {
@@ -128,13 +132,19 @@ export async function listRoomFaultRows(states: RoomFunctionState[]) {
       building: { select: { name: true } },
     },
   });
-  const name = t(currentLocale(), "functions.roomFault");
+  const locale = currentLocale();
   return faults.map((fault) => {
     const room = rooms.find((room) => room.id === fault.hallId)!;
+    const carrier = states.find(
+      (row) => row.roomId === fault.hallId && row.faults.some((entry) => entry.id === fault.id),
+    );
+    const device = carrier?.devices.find((device) => device.id === fault.equipmentId);
     return {
-      anchor: `room-fault-${fault.id}`,
+      anchor: carrier ? `function-${carrier.functionId}` : `room-fault-${fault.id}`,
       functionId: null,
-      name,
+      name: carrier
+        ? (device?.name ?? t(locale, "functions.openFault"))
+        : t(locale, "functions.roomFault"),
       state: faultImpact(fault),
       since: fault.occurredAt,
       roomId: room.id,

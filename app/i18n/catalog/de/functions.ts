@@ -1,5 +1,6 @@
 export const functionsDe = {
   "functions.state.MISSING": "Fehlt",
+  "functions.openFault": "Offene Störung",
   "functions.openFaults": "Offene Störungen",
   "functions.reportShort": "Melden",
   "functions.reportFor": "Störung für {name} melden",
@@ -100,8 +101,8 @@ export const functionsDe = {
   "functions.list.title": "Was geht nicht?",
   "functions.list.meta": "Was geht nicht? · Jiangtang",
   "functions.list.count": "{count} eingeschränkte oder ausgefallene Funktionen",
-  "functions.list.roomFaults.one": "1 Raumstörung",
-  "functions.list.roomFaults": "{count} Raumstörungen",
+  "functions.list.roomFaults.one": "1 weitere Störung",
+  "functions.list.roomFaults": "{count} weitere Störungen",
   "functions.list.one": "{count} eingeschränkte oder ausgefallene Funktion",
   "functions.list.filters": "Filter und Reihenfolge",
   "functions.list.function": "Funktion",

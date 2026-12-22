@@ -1,6 +1,7 @@
 import type { functionsDe } from "../de/functions";
 export const functionsEn = {
   "functions.state.MISSING": "Missing",
+  "functions.openFault": "Open fault",
   "functions.openFaults": "Open faults",
   "functions.reportShort": "Report",
   "functions.reportFor": "Report a fault for {name}",
@@ -95,8 +96,8 @@ export const functionsEn = {
   "functions.list.title": "What doesn't work?",
   "functions.list.meta": "What doesn't work? · Jiangtang",
   "functions.list.count": "{count} limited or unavailable functions",
-  "functions.list.roomFaults.one": "1 room fault",
-  "functions.list.roomFaults": "{count} room faults",
+  "functions.list.roomFaults.one": "1 other fault",
+  "functions.list.roomFaults": "{count} other faults",
   "functions.list.one": "{count} limited or unavailable function",
   "functions.list.filters": "Filters and order",
   "functions.list.function": "Function",
