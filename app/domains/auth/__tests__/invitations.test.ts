@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterAll, describe, expect, it } from "vitest";
 import { db } from "~/lib/db.server";
 import { pruneStaleInvitations } from "~/domains/auth/auth.retention.server";
+import { saveSignupPolicy, signupPolicySetting } from "~/domains/auth/signup-policy.server";
 import {
   acceptInvite,
   changeInvitation,
@@ -14,7 +15,7 @@ const prefix = `invitations-${crypto.randomUUID()}`;
 const actor = { name: "Synthetic inviter" };
 const emails: string[] = [];
 
-async function invite() {
+async function invite(role: "ADMIN" | "MEMBER" = "MEMBER") {
   const email = `${prefix}-${emails.length}@example.test`;
   emails.push(email);
   const token = await createInvite(
@@ -22,7 +23,7 @@ async function invite() {
       email,
       name: "Synthetic invitee",
       initials: `ZV${String.fromCharCode(65 + emails.length)}`,
-      role: "MEMBER",
+      role,
     },
     actor,
   );
@@ -215,5 +216,62 @@ describe("invitation lifecycle", () => {
     await changeInvitation(old.id, "revoke", actor);
     expect(await db.verification.findUnique({ where: { id: old.id } })).toBeNull();
     await expect(resolveInvite(token)).rejects.toThrow();
+  });
+});
+
+describe("new accounts are never admins", () => {
+  const setNeverAdmin = (neverAdmin: boolean) =>
+    saveSignupPolicy(actor, { mode: "invite", domains: [], defaultRole: "MEMBER", neverAdmin });
+
+  afterAll(async () => {
+    await db.setting.deleteMany({ where: { key: signupPolicySetting.key } });
+  });
+
+  it("accepting an admin invitation issued before the switch creates a member", async () => {
+    await setNeverAdmin(false);
+    const { record } = await invite("ADMIN");
+    await setNeverAdmin(true);
+    const user = await acceptInvite(record, "a-valid-password-1");
+    expect(await db.user.findUniqueOrThrow({ where: { id: user.id } })).toMatchObject({
+      role: "MEMBER",
+    });
+    expect(await db.invitation.findUniqueOrThrow({ where: { id: record.id } })).toMatchObject({
+      role: "MEMBER",
+    });
+    const log = await db.activityLog.findFirstOrThrow({
+      where: { action: "InviteAccepted", entityId: user.id },
+    });
+    expect(log.data).toMatchObject({ role: "MEMBER" });
+    await setNeverAdmin(false);
+    expect(await db.user.findUniqueOrThrow({ where: { id: user.id } })).toMatchObject({
+      role: "MEMBER",
+    });
+  });
+
+  it("re-issuing an admin invitation while the switch is on makes it a member invitation", async () => {
+    await setNeverAdmin(false);
+    const { record } = await invite("ADMIN");
+    await setNeverAdmin(true);
+    const fresh = (await changeInvitation(record.id, "reissue", actor))!;
+    expect(await resolveInvite(fresh)).toMatchObject({ role: "MEMBER" });
+    const log = await db.activityLog.findFirstOrThrow({
+      where: { action: "InvitationReissued", entityId: record.email },
+    });
+    expect(log.data).toMatchObject({ role: "MEMBER" });
+    await setNeverAdmin(false);
+    const user = await acceptInvite(await resolveInvite(fresh), "a-valid-password-1");
+    expect(await db.user.findUniqueOrThrow({ where: { id: user.id } })).toMatchObject({
+      role: "MEMBER",
+    });
+  });
+
+  it("keeps the admin role of an open invitation while the switch is off", async () => {
+    await setNeverAdmin(false);
+    const { record } = await invite("ADMIN");
+    const fresh = (await changeInvitation(record.id, "reissue", actor))!;
+    const user = await acceptInvite(await resolveInvite(fresh), "a-valid-password-1");
+    expect(await db.user.findUniqueOrThrow({ where: { id: user.id } })).toMatchObject({
+      role: "ADMIN",
+    });
   });
 });

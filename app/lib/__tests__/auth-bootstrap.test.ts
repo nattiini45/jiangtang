@@ -2,6 +2,7 @@ import { hashPassword } from "better-auth/crypto";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { db } from "~/lib/db.server";
 import { bootstrapFirstAdmin, type FirstAdminBootstrapDeps } from "~/lib/auth-bootstrap.server";
+import { saveSignupPolicy, signupPolicySetting } from "~/domains/auth/signup-policy.server";
 
 /**
  * First-admin bootstrap. It acts only when no active ADMIN exists.
@@ -100,6 +101,25 @@ describe("bootstrapFirstAdmin", () => {
     });
     expect(auditRows).toHaveLength(1);
     expect(auditRows[0]?.actorSnapshot).toMatchObject({ name: "system" });
+  });
+
+  it("creates the ADMIN even while new accounts are never admins", async () => {
+    const email = emailFor("never-admin");
+    vi.stubEnv("ADMIN_EMAIL", email);
+    vi.stubEnv("ADMIN_PASSWORD", ADMIN_PASSWORD);
+    vi.stubEnv("ADMIN_INITIALS", "");
+    await saveSignupPolicy(
+      { name: "Synthetic administrator" },
+      { mode: "invite", domains: [], defaultRole: "MEMBER", neverAdmin: true },
+    );
+
+    try {
+      await bootstrapFirstAdmin(NO_ACTIVE_ADMIN);
+    } finally {
+      await db.setting.deleteMany({ where: { key: signupPolicySetting.key } });
+    }
+
+    expect(await db.user.findUnique({ where: { email } })).toMatchObject({ role: "ADMIN" });
   });
 
   it("prefers an explicit ADMIN_INITIALS over the derived value", async () => {
