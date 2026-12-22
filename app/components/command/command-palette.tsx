@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useFetcher, useMatches, useNavigate } from "react-router";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react-sync";
 import { spring } from "~/lib/springs";
 import { FluidHoverHighlight, useFluidHover } from "~/components/ui/fluid-hover";
 import { useLocale, useT } from "~/i18n/use-t";

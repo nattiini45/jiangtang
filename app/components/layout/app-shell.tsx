@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Form, Link, NavLink, useLocation } from "react-router";
-import { motion } from "motion/react";
+import { motion } from "motion/react-sync";
 import { Bell, LogOut, Monitor, Moon, Plus, Rows3, Rows4, Search, Square, Sun } from "lucide-react";
 import { cn } from "~/lib/utils";
 import { spring } from "~/lib/springs";
