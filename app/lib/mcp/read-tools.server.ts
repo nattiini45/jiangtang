@@ -88,6 +88,7 @@ import {
   getFunctionStates,
   listNotWorking,
 } from "~/domains/functions/functions.queries.server";
+import { withShownDeviceState, withShownRoomState } from "~/domains/functions/hall-faults.server";
 
 const id = z.string().trim().min(1).max(200);
 const byId = z.object({ id });
@@ -322,7 +323,7 @@ export function registerReadTools(server: McpServer, context: McpContext): void 
     {
       name: "list_rooms",
       description:
-        "List bookable rooms with campus/building labels, status, capacity, knownIssues and lastCheckedAt. Rooms are separate from storage locations. Follow nextOffset.",
+        "List bookable rooms with campus/building labels, stored status, shownState (what the workspace shows while faults are open), capacity, knownIssues and lastCheckedAt. Rooms are separate from storage locations. Follow nextOffset.",
       schema: pagination.extend({
         campusId: id.optional(),
         status: z.enum(RoomStatus).optional(),
@@ -331,9 +332,11 @@ export function registerReadTools(server: McpServer, context: McpContext): void 
     },
     async (input) =>
       page(
-        (await withCustomValues("ROOM", await listRooms(input, queryPage(input)))).map(
-          withRoomBookingAction,
-        ),
+        (
+          await withShownRoomState(
+            await withCustomValues("ROOM", await listRooms(input, queryPage(input))),
+          )
+        ).map(withRoomBookingAction),
         input,
       ),
   );
@@ -342,11 +345,16 @@ export function registerReadTools(server: McpServer, context: McpContext): void 
     context,
     {
       name: "get_room",
-      description: "Get a bookable room by ID, including its capabilities, campus and building.",
+      description:
+        "Get a bookable room by ID, including its capabilities, campus and building. status is the stored value; shownState is what the workspace shows while faults are open.",
       schema: byId,
     },
     async ({ id }) =>
-      withRoomBookingAction((await withCustomValues("ROOM", [await found(getRoom(id))], true))[0]),
+      withRoomBookingAction(
+        (
+          await withShownRoomState(await withCustomValues("ROOM", [await found(getRoom(id))], true))
+        )[0],
+      ),
   );
   registerTool(
     server,
@@ -427,7 +435,7 @@ export function registerReadTools(server: McpServer, context: McpContext): void 
     {
       name: "list_equipment",
       description:
-        "List equipment instances with room/model names, kind and function group, asset tags, mobility and status. Filter by kindId; category is a deprecated compatibility alias, ignored when kindId is given. Follow nextOffset.",
+        "List equipment instances with room/model names, kind and function group, asset tags, mobility, stored status and shownState (DOWN or LIMITED while an open fault names an operational device). Filter by kindId; category is a deprecated compatibility alias, ignored when kindId is given. Follow nextOffset.",
       schema: pagination.extend({
         roomId: id.optional(),
         modelId: id.optional(),
@@ -440,7 +448,11 @@ export function registerReadTools(server: McpServer, context: McpContext): void 
     },
     async (input) =>
       page(
-        (await withCustomValues("EQUIPMENT", await listEquipment(input, queryPage(input))))
+        (
+          await withShownDeviceState(
+            await withCustomValues("EQUIPMENT", await listEquipment(input, queryPage(input))),
+          )
+        )
           .map(withMcpEquipmentKind)
           .map(withEquipmentAllocationAction),
         input,
@@ -458,7 +470,11 @@ export function registerReadTools(server: McpServer, context: McpContext): void 
     async ({ id }) =>
       withEquipmentAllocationAction(
         withMcpEquipmentKind(
-          (await withCustomValues("EQUIPMENT", [await found(getEquipment(id))], true))[0],
+          (
+            await withShownDeviceState(
+              await withCustomValues("EQUIPMENT", [await found(getEquipment(id))], true),
+            )
+          )[0],
         ),
       ),
   );
