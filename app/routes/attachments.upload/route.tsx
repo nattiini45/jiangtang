@@ -1,6 +1,7 @@
 import { redirect } from "react-router";
 import type { Route } from "./+types/route";
 import { requireUser, sanitizeNext } from "~/lib/auth.server";
+import { assertCaptureOwner } from "~/lib/pwa/capture-owner.server";
 import { formDataToObject, safeParse } from "~/lib/validation.server";
 import { t } from "~/i18n";
 import { resolveLocale } from "~/i18n/locale.server";
@@ -27,6 +28,7 @@ function withError(to: string, message: string): string {
 
 export async function action({ request }: Route.ActionArgs) {
   const actor = await requireUser(request);
+  assertCaptureOwner(request, actor);
   const locale = resolveLocale(request);
 
   // Reject oversized bodies BEFORE request.formData() buffers them into memory

@@ -133,6 +133,8 @@ export const functionsEn = {
   "functions.note": "Note (optional)",
   "functions.offline":
     "Offline: the fault has not been saved. The form stays here so you can retry.",
+  "functions.signedOut":
+    "Not sent: your session has expired or someone else is signed in. Sign in again in a new tab, then send again. What you typed is kept.",
   "functions.error.impact": "Only a fault can have an impact.",
   "functions.error.function": "Choose a function and a device belonging to it in this room.",
   "functions.error.required": "Choose a room, a function and an impact.",

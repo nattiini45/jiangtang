@@ -138,6 +138,8 @@ export const functionsDe = {
   "functions.note": "Notiz (optional)",
   "functions.offline":
     "Offline: Die Meldung ist nicht gespeichert. Das Formular bleibt zum erneuten Senden erhalten.",
+  "functions.signedOut":
+    "Nicht gesendet: Die Anmeldung ist abgelaufen oder jemand anderes ist angemeldet. Melde dich in einem neuen Tab wieder an und sende erneut. Deine Eingaben bleiben erhalten.",
   "functions.error.impact": "Eine Auswirkung gehört nur zu einer Störung.",
   "functions.error.function": "Wähle eine Funktion und ein zugehöriges Gerät dieses Raums.",
   "functions.error.required": "Wähle einen Raum, eine Funktion und die Auswirkung.",

@@ -13,7 +13,8 @@ import { getFunctionStates } from "~/domains/functions/functions.queries.server"
 import { listTicketTargets } from "~/domains/tickets/tickets.queries.server";
 import { ticketCreateSchema } from "~/domains/tickets/tickets.schema";
 import { createTicket } from "~/domains/tickets/tickets.mutations.server";
-import { useCaptureSubmit } from "~/components/mobile/capture-form";
+import { UnsentFaultNotice, useCaptureSubmit } from "~/components/mobile/capture-form";
+import { useQueueOwner } from "~/lib/pwa/offline-queue";
 import { uploadTicketPhotos } from "~/components/tickets/upload-photos";
 import { MobilePhotoCapture } from "~/components/mobile/mobile-photo-capture";
 import { Button } from "~/components/ui/button";
@@ -87,6 +88,7 @@ export default function ReportFault({ loaderData }: Route.ComponentProps) {
   const [uploading, setUploading] = useState(false);
   const [offline, setOffline] = useState(false);
   const { state, error, submit } = useCaptureSubmit("/m/tickets/new");
+  const owner = useQueueOwner();
   const functions = loaderData.functions.filter((row) => row.roomId === roomId);
   const selected = functions.find((row) => row.functionId === functionId);
   const room = loaderData.rooms.find((row) => row.id === roomId);
@@ -103,7 +105,7 @@ export default function ReportFault({ loaderData }: Route.ComponentProps) {
 
   const upload = async (id: string) => {
     setUploading(true);
-    const failed = await uploadTicketPhotos(id, photos, `/m/tickets/${id}`);
+    const failed = await uploadTicketPhotos(id, photos, `/m/tickets/${id}`, owner);
     setUploading(false);
     if (!failed.length) {
       void navigate(`/m/rooms/${selected!.roomSlug}#function-${functionId}`);
@@ -260,11 +262,7 @@ export default function ReportFault({ loaderData }: Route.ComponentProps) {
           </Label>
         </div>
       </details>
-      {offline || state === "unsent" || state === "unsentSignin" ? (
-        <p role="alert" className="text-sm">
-          {t("functions.offline")}
-        </p>
-      ) : null}
+      <UnsentFaultNotice offline={offline} state={state} className="text-sm" />
       {error ? (
         <p role="alert" className="text-sm text-destructive">
           {error}

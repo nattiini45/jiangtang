@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useRevalidator } from "react-router";
-import { useCaptureSubmit } from "~/components/mobile/capture-form";
+import { useRevalidator, useRouteLoaderData } from "react-router";
+import { UnsentFaultNotice, useCaptureSubmit } from "~/components/mobile/capture-form";
 import { MobilePhotoCapture } from "~/components/mobile/mobile-photo-capture";
 import { uploadTicketPhotos } from "~/components/tickets/upload-photos";
 import { KnownFixes } from "~/components/rooms/room-functions";
@@ -24,12 +24,14 @@ export function ReportForm({
   preselected,
   onCancel,
   onSaved,
+  onBusy,
 }: {
   functions: RoomFunctionState[];
   roomId: string;
   preselected?: string;
   onCancel: () => void;
   onSaved: (functionId: string) => void;
+  onBusy: (busy: boolean) => void;
 }) {
   const t = useT();
   const revalidator = useRevalidator();
@@ -41,7 +43,10 @@ export function ReportForm({
   const [savedId, setSavedId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [offline, setOffline] = useState(false);
-  const { state, error, submit } = useCaptureSubmit("/m/tickets/new");
+  const layout = useRouteLoaderData<{ user: { id: string } }>("routes/_desktop");
+  // Who the form was opened by: another tab can sign someone else in while it is open.
+  const [owner] = useState(layout?.user.id);
+  const { state, error, submit } = useCaptureSubmit("/m/tickets/new", owner);
   const selected = usable.find((row) => row.functionId === functionId);
 
   useEffect(() => {
@@ -56,10 +61,12 @@ export function ReportForm({
   }, []);
 
   const upload = async (id: string) => {
+    onBusy(true);
     setUploading(true);
     setAttempted(photos.length);
-    const failed = await uploadTicketPhotos(id, photos, `/tickets/${id}`);
+    const failed = await uploadTicketPhotos(id, photos, `/tickets/${id}`, owner);
     setUploading(false);
+    onBusy(false);
     setPhotos(failed);
     if (!failed.length) onSaved(functionId);
   };
@@ -98,8 +105,10 @@ export function ReportForm({
       onSubmit={async (event) => {
         event.preventDefault();
         if (offline) return;
+        onBusy(true);
         const result = await submit(event.currentTarget, { queue: false });
-        if (result?.state !== "sent" || !result.id) return;
+        if (result?.state !== "sent" || !result.id) return onBusy(false);
+        onBusy(false);
         void revalidator.revalidate();
         if (!photos.length) return onSaved(functionId);
         setSavedId(result.id);
@@ -178,18 +187,14 @@ export function ReportForm({
           existingCount={0}
         />
       </div>
-      {offline || state === "unsent" || state === "unsentSignin" ? (
-        <p role="alert" className="text-sm lg:col-span-2">
-          {t("functions.offline")}
-        </p>
-      ) : null}
+      <UnsentFaultNotice offline={offline} state={state} className="text-sm lg:col-span-2" />
       {error ? (
         <p role="alert" className="text-destructive text-sm lg:col-span-2">
           {error}
         </p>
       ) : null}
       <div className="flex flex-wrap justify-end gap-2 lg:col-span-2">
-        <Button type="button" variant="tertiary" onClick={onCancel}>
+        <Button type="button" variant="tertiary" onClick={onCancel} disabled={state === "sending"}>
           {t("common.cancel")}
         </Button>
         <Button type="submit" disabled={offline || state === "sending" || !selected || !impact}>

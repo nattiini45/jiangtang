@@ -28,13 +28,14 @@ import { useT } from "~/i18n/use-t";
  * entry is sent or stored: an attempt whose answer was lost may have created
  * the row, and the shared id makes the retry return it instead of a second one.
  */
-export function useCaptureSubmit(action: string) {
+export function useCaptureSubmit(action: string, owner?: string) {
   const [state, setState] = React.useState<
     "idle" | "sending" | "queued" | "signin" | "unsent" | "unsentSignin" | "refused"
   >("idle");
   const [error, setError] = React.useState<string | null>(null);
   const t = useT();
-  const userId = useQueueOwner();
+  const queueOwner = useQueueOwner();
+  const userId = owner ?? queueOwner;
   const entryId = React.useRef<string | null>(null);
 
   const submit = React.useCallback(
@@ -73,6 +74,34 @@ export function useCaptureSubmit(action: string) {
   );
 
   return { state, error, submit };
+}
+
+/** Why a fault report that cannot wait in the queue has not been sent. */
+export function UnsentFaultNotice({
+  offline,
+  state,
+  className,
+}: {
+  offline: boolean;
+  state: ReturnType<typeof useCaptureSubmit>["state"];
+  className?: string;
+}) {
+  const t = useT();
+  const signedOut = !offline && state === "unsentSignin";
+  if (!offline && state !== "unsent" && !signedOut) return null;
+  return (
+    <p role="alert" className={className}>
+      {t(signedOut ? "functions.signedOut" : "functions.offline")}
+      {signedOut ? (
+        <>
+          {" "}
+          <a href="/login" target="_blank" rel="noopener" className="underline underline-offset-4">
+            {t("mobile.capture.signInAction")}
+          </a>
+        </>
+      ) : null}
+    </p>
+  );
 }
 
 /**

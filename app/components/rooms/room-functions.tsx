@@ -43,6 +43,8 @@ export function RoomFunctions({
   const admin = (desktop ?? phone)?.user.role === "ADMIN";
   const [open, setOpen] = useState<string | null>(null);
   const [saved, setSaved] = useState<{ functionId: string } | null>(null);
+  // Switching panels unmounts the open form, which would drop its running save.
+  const [busy, setBusy] = useState(false);
   const triggers = useRef<Record<string, HTMLButtonElement | null>>({});
 
   useEffect(() => {
@@ -54,6 +56,7 @@ export function RoomFunctions({
     setOpen(next ? key : null);
   };
   const onSaved = (functionId: string) => {
+    setBusy(false);
     setOpen(null);
     setSaved({ functionId });
   };
@@ -154,7 +157,7 @@ export function RoomFunctions({
           ))}
         </ul>
       ) : null}
-      <Collapsible open={open === TOP} onOpenChange={toggle(TOP)}>
+      <Collapsible open={open === TOP} onOpenChange={toggle(TOP)} disabled={busy}>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 id="room-functions-title" className="text-base font-semibold">
             {t("functions.title")}
@@ -180,6 +183,7 @@ export function RoomFunctions({
               roomId={roomId}
               onCancel={() => setOpen(null)}
               onSaved={onSaved}
+              onBusy={setBusy}
             />
           </CollapsiblePanel>
         )}
@@ -246,6 +250,7 @@ export function RoomFunctions({
                 key={row.functionId}
                 open={open === row.functionId}
                 onOpenChange={toggle(row.functionId)}
+                disabled={busy}
                 render={
                   <tbody
                     id={`function-${row.functionId}`}
@@ -287,6 +292,7 @@ export function RoomFunctions({
                       preselected={row.functionId}
                       onCancel={() => setOpen(null)}
                       onSaved={onSaved}
+                      onBusy={setBusy}
                     />
                   </td>
                 </CollapsiblePanel>
