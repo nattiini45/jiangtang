@@ -8,7 +8,7 @@ import {
   useLocation,
   useNavigation,
 } from "react-router";
-import { motion } from "motion/react";
+import { motion } from "motion/react-sync";
 import {
   Bell,
   House,
