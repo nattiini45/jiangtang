@@ -39,7 +39,7 @@ import { FileUpload } from "~/components/upload/file-upload";
 import { AttachmentGallery } from "~/components/upload/attachment-gallery";
 import { DeviceStateBadge } from "~/components/rooms/fault-badges";
 import { listOpenDeviceFaults } from "~/domains/functions/hall-faults.server";
-import { deviceImpact } from "~/domains/functions/hall-faults";
+import { deviceImpact, shownDeviceState } from "~/domains/functions/hall-faults";
 import { ActivityFeed } from "~/components/history/activity-feed";
 import { AvailabilityTimeline } from "~/components/inventory/availability-timeline";
 import { AttachmentCategory } from "~/generated/prisma/enums";
@@ -372,6 +372,11 @@ export default function EquipmentDetail({ loaderData, actionData }: Route.Compon
           models={models}
           rooms={rooms}
           defaults={defaults}
+          statusHint={
+            shownDeviceState(eq.status, loaderData.faultImpact) !== eq.status
+              ? t("inventory.detail.statusByHand")
+              : undefined
+          }
         />
         <div className="flex items-center gap-2">
           <Button type="submit" disabled={busy}>

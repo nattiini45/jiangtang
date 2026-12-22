@@ -185,6 +185,8 @@ export const inventoryDe = {
   "inventory.catFields.color": "Farbe",
 
   "inventory.detail.back": "← Inventar",
+  "inventory.detail.statusByHand":
+    "Von Hand gesetzter Status. Offene Störungen zeigt die Seite oben.",
   "inventory.detail.submit": "Änderungen speichern",
   "inventory.detail.confirmRetire": '„{title}" ausmustern?',
   "inventory.detail.retire": "Ausmustern",

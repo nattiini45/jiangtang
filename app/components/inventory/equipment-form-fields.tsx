@@ -45,6 +45,7 @@ export function EquipmentFormFields({
   defaults,
   fields = [],
   stored,
+  statusHint,
 }: {
   models: { id: string; name: string; manufacturer: string | null; customValues?: unknown }[];
   rooms: { id: string; name: string }[];
@@ -52,6 +53,7 @@ export function EquipmentFormFields({
   defaults?: EquipmentDefaults;
   fields?: Field[];
   stored?: unknown;
+  statusHint?: string;
 }) {
   const locale = useLocale();
   const t = useT();
@@ -223,7 +225,12 @@ export function EquipmentFormFields({
         </FormField>
       </div>
 
-      <FormField name="status" label={t("inventory.form.status")} className="max-w-xs">
+      <FormField
+        name="status"
+        label={t("inventory.form.status")}
+        hint={statusHint}
+        className="max-w-xs"
+      >
         <Select name="status" defaultValue={defaults?.status ?? EquipmentStatus.OPERATIONAL}>
           {Object.values(EquipmentStatus).map((s) => (
             <option key={s} value={s}>

@@ -184,6 +184,7 @@ export const inventoryEn = {
   "inventory.catFields.color": "Color",
 
   "inventory.detail.back": "← Inventory",
+  "inventory.detail.statusByHand": "Status set by hand. Open faults are shown at the top.",
   "inventory.detail.submit": "Save changes",
   "inventory.detail.confirmRetire": "Retire “{title}”?",
   "inventory.detail.retire": "Retire",
