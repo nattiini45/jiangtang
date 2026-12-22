@@ -23,8 +23,7 @@ export function FunctionList({
 }: ListData & { mobile?: boolean }) {
   const t = useT();
   const locale = useLocale();
-  const href = (row: Row) =>
-    `${mobile ? "/m" : ""}/rooms/${row.roomSlug}#function-${row.functionId}`;
+  const href = (row: Row) => `${mobile ? "/m" : ""}/rooms/${row.roomSlug}#${row.anchor}`;
   const cause = (row: Row) =>
     [
       ...row.faults.map((fault) => fault.title),
@@ -54,6 +53,8 @@ export function FunctionList({
       {t(`functions.state.${row.state}`)}
     </Badge>
   );
+  const functionCount = rows.filter((row) => row.functionId).length;
+  const roomFaultCount = rows.length - functionCount;
   const columns: ColumnDef<Row>[] = [
     {
       accessorKey: "roomName",
@@ -131,9 +132,12 @@ export function FunctionList({
       <div>
         <h1 className="text-xl font-bold">{t("functions.list.title")}</h1>
         <p className="text-sm text-muted-foreground">
-          {t(rows.length === 1 ? "functions.list.one" : "functions.list.count", {
-            count: rows.length,
+          {t(functionCount === 1 ? "functions.list.one" : "functions.list.count", {
+            count: functionCount,
           })}
+          {roomFaultCount
+            ? ` · ${t(roomFaultCount === 1 ? "functions.list.roomFaults.one" : "functions.list.roomFaults", { count: roomFaultCount })}`
+            : null}
         </p>
       </div>
       <details open={!mobile}>
@@ -224,7 +228,7 @@ export function FunctionList({
       {mobile ? (
         <ul className="divide-y rounded-lg bg-card shadow-surface-2">
           {rows.map((row) => (
-            <li key={`${row.roomId}-${row.functionId}`}>
+            <li key={`${row.roomId}-${row.anchor}`}>
               <Link to={href(row)} className="flex min-h-12 flex-col gap-2 p-3 hover:bg-hover">
                 <span className="flex min-w-0 gap-1 text-sm font-semibold" title={row.roomName}>
                   <span className="truncate">{row.roomName}</span>
@@ -265,7 +269,7 @@ export function FunctionList({
           growColumn="cause"
           stickyColumn="roomName"
           initialSorting={[{ id: "since", desc: false }]}
-          getRowId={(row) => `${row.roomId}-${row.functionId}`}
+          getRowId={(row) => `${row.roomId}-${row.anchor}`}
           emptyMessage={t("functions.list.empty")}
           maxHeight="calc(100dvh - 290px)"
         />
