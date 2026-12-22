@@ -33,4 +33,15 @@ describe("approval queue loader", () => {
     expect(result.data).toMatchObject({ total: 50, page: 1, requests: [row] });
     expect(listAccessRequests).toHaveBeenLastCalledWith({ offset: 0, limit: 50 });
   });
+
+  it("does not report a waiting request when the only one is decided mid-read", async () => {
+    vi.mocked(countAccessRequests).mockResolvedValueOnce(1).mockResolvedValue(0);
+    vi.mocked(listAccessRequests).mockResolvedValue([]);
+
+    const result = await loader({
+      request: new Request("http://localhost/admin/sign-up"),
+    } as Parameters<typeof loader>[0]);
+
+    expect(result.data).toMatchObject({ total: 0, page: 1, requests: [] });
+  });
 });

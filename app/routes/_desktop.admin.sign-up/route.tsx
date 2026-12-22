@@ -56,9 +56,9 @@ export async function loader({ request }: Route.LoaderArgs) {
     accountMailReady(),
     readQueue(asked),
   ]);
-  // Someone else can decide the last request of a page between the count and the read.
-  const emptied = first.requests.length === 0 && first.page > 1;
-  const queue = emptied ? await readQueue(asked) : first;
+  // Someone else can decide a request between the count and the read.
+  const expected = Math.min(PAGE_SIZE, first.total - (first.page - 1) * PAGE_SIZE);
+  const queue = first.requests.length === expected ? first : await readQueue(asked);
   return data({ policy, mailReady, ...queue }, noStore);
 }
 
