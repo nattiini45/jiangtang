@@ -163,10 +163,14 @@ export function RoomFunctions({
             <Button asChild variant="secondary" className="min-h-11">
               <Link to={reportHref()}>{t("functions.report")}</Link>
             </Button>
-          ) : (
+          ) : functions.some((row) => row.hasCarrier) ? (
             <CollapsibleTrigger type="button" className={buttonVariants({ variant: "secondary" })}>
               {t("functions.report")}
             </CollapsibleTrigger>
+          ) : (
+            <Button asChild variant="secondary">
+              <Link to={`/tickets/new?roomId=${roomId}`}>{t("functions.report")}</Link>
+            </Button>
           )}
         </div>
         {mobile ? null : (

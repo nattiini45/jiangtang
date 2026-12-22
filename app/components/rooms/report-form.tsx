@@ -37,6 +37,7 @@ export function ReportForm({
   const [functionId, setFunctionId] = useState(preselected ?? "");
   const [impact, setImpact] = useState("");
   const [photos, setPhotos] = useState<File[]>([]);
+  const [attempted, setAttempted] = useState(0);
   const [savedId, setSavedId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [offline, setOffline] = useState(false);
@@ -56,6 +57,7 @@ export function ReportForm({
 
   const upload = async (id: string) => {
     setUploading(true);
+    setAttempted(photos.length);
     const failed = await uploadTicketPhotos(id, photos, `/tickets/${id}`);
     setUploading(false);
     setPhotos(failed);
@@ -70,7 +72,7 @@ export function ReportForm({
         ) : (
           <>
             <p role="alert" className="text-destructive">
-              {t("mobile.entry.uploadFailed", { failed: photos.length, total: photos.length })}
+              {t("mobile.entry.uploadFailed", { failed: photos.length, total: attempted })}
             </p>
             <div className="flex flex-wrap gap-2">
               <Button type="button" onClick={() => void upload(savedId)}>
