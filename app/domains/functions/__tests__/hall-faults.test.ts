@@ -104,7 +104,9 @@ describe("what is shown beside a hall's name", () => {
       ["Maintenance needed"],
     ],
   ] as const)("%s", (_case, status, functions, faultIds, expected) => {
-    expect(labels({ status, functions: [...functions], faultIds: [...faultIds] })).toEqual(expected);
+    expect(labels({ status, functions: [...functions], faultIds: [...faultIds] })).toEqual(
+      expected,
+    );
   });
 
   it("agrees the verb with a plural function name in both languages", () => {

@@ -224,9 +224,9 @@ export async function listNotWorking(
     unassigned?: boolean;
     newestFirst?: boolean;
   } = {},
+  states?: RoomFunctionState[],
 ) {
-  const states = await getFunctionStates();
-  return states
+  return (states ?? (await getFunctionStates()))
     .filter(
       (row) =>
         (row.state === "DOWN" || row.state === "LIMITED") &&
@@ -237,12 +237,19 @@ export async function listNotWorking(
         (!options.state || row.state === options.state) &&
         (!options.unassigned || row.faults.every((fault) => !fault.assignees.length)),
     )
-    .sort((a, b) => {
-      const age = (a.since?.getTime() ?? -Infinity) - (b.since?.getTime() ?? -Infinity);
-      return Number.isNaN(age) || age === 0
-        ? a.roomName.localeCompare(b.roomName) || a.functionId.localeCompare(b.functionId)
-        : options.newestFirst
-          ? -age
-          : age;
-    });
+    .sort(
+      (a, b) =>
+        compareByAge(a, b, options.newestFirst) ||
+        a.roomName.localeCompare(b.roomName) ||
+        a.functionId.localeCompare(b.functionId),
+    );
+}
+
+export function compareByAge(
+  a: { since: Date | null },
+  b: { since: Date | null },
+  newestFirst?: boolean,
+) {
+  const age = (a.since?.getTime() ?? -Infinity) - (b.since?.getTime() ?? -Infinity);
+  return Number.isNaN(age) ? 0 : newestFirst ? -age : age;
 }

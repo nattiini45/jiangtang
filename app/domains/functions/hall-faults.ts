@@ -67,6 +67,7 @@ export function hallSummary({
 }
 
 export type HallSummary = ReturnType<typeof hallSummary>;
+export type ShownRoomState = HallSummary & { label: string };
 
 export function hallBadges(locale: Locale, summary: HallSummary) {
   const badges: { tone: StatusTone; label: string }[] = [];
