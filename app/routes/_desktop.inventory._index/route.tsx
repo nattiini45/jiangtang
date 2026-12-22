@@ -30,6 +30,7 @@ import { getListColumns, withListValues } from "~/lib/list-columns/columns.serve
 import type { ListColumns, ListValues } from "~/lib/list-columns/columns";
 import { withFieldColumns } from "~/components/data-grid/field-columns";
 import { ColumnPicker } from "~/components/data-grid/column-picker";
+import { withFaultImpact } from "~/domains/functions/hall-faults.server";
 
 export function meta({ matches }: Route.MetaArgs) {
   return [{ title: t(metaLocale(matches), "inventory.meta.list") }];
@@ -114,9 +115,10 @@ export async function loader({ request }: Route.LoaderArgs) {
   const kinds = await listDeviceKinds();
   const kindId = url.searchParams.get("kindId") || undefined;
   const columnConfig = await getListColumns("EQUIPMENT", user.role === "ADMIN");
+  const listed = await withFaultImpact(await listEquipment({ kindId, category, status, mobility }));
   const equipment = await withListValues(
     "EQUIPMENT",
-    await listEquipment({ kindId, category, status, mobility }),
+    status === "OPERATIONAL" ? listed.filter((device) => !device.faultImpact) : listed,
     columnConfig.columns,
   );
   return {

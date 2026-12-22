@@ -37,10 +37,12 @@ import {
 import { SubstitutionControl } from "~/components/inventory/substitution-control";
 import { FileUpload } from "~/components/upload/file-upload";
 import { AttachmentGallery } from "~/components/upload/attachment-gallery";
+import { DeviceStateBadge } from "~/components/rooms/fault-badges";
+import { listOpenDeviceFaults } from "~/domains/functions/hall-faults.server";
+import { deviceImpact } from "~/domains/functions/hall-faults";
 import { ActivityFeed } from "~/components/history/activity-feed";
 import { AvailabilityTimeline } from "~/components/inventory/availability-timeline";
 import { AttachmentCategory } from "~/generated/prisma/enums";
-import { StatusBadge } from "~/components/ui/status-badge";
 import { Button } from "~/components/ui/button";
 import { berlinDateInput } from "~/lib/format-date";
 import { t } from "~/i18n";
@@ -99,6 +101,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   ]);
   // Decimal → string so the loader payload is JSON-serializable.
   const equipment = { ...e, frequencyMhz: e.frequencyMhz ? e.frequencyMhz.toString() : null };
+  const openFaults = await listOpenDeviceFaults([e.id]);
   // The equipment QR encodes this page's absolute URL — scanning it on the
   // device label opens the unit's detail directly.
   const origin = new URL(request.url).origin;
@@ -106,6 +109,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const qr = await qrSvg(qrHref);
   return {
     equipment,
+    openFaults,
+    faultImpact: deviceImpact(openFaults, e.id),
     readings: (await readingDevices({ id: e.id }))[0] ?? null,
     parts: await modelParts(e.modelId),
     fields: await getFormFields("EQUIPMENT"),
@@ -284,12 +289,24 @@ export default function EquipmentDetail({ loaderData, actionData }: Route.Compon
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex items-center gap-3">
           <h1 className="text-xl font-bold">{title}</h1>
-          <StatusBadge kind="equipment" value={eq.status} />
+          <DeviceStateBadge status={eq.status} impact={loaderData.faultImpact} />
         </div>
         <Link to="/inventory" className="text-muted-foreground text-sm hover:underline">
           {t("inventory.detail.back")}
         </Link>
       </div>
+
+      {loaderData.openFaults.length ? (
+        <ul className="-mt-4 flex flex-col gap-1 text-sm" aria-label={t("functions.openFaults")}>
+          {loaderData.openFaults.map((fault) => (
+            <li key={fault.id} className="min-w-0 break-words">
+              <Link className="underline underline-offset-4" to={`/tickets/${fault.id}`}>
+                {fault.title}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
       {loaderData.parts.length ? (
         <ModelParts fits={loaderData.parts} deviceId={eq.id} retired={eq.status === "RETIRED"} />

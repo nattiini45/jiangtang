@@ -1,11 +1,18 @@
 import { Link } from "react-router";
 import { DateCell, StatusCell, type ColumnDef } from "~/components/data-grid";
 import type { RoomListRow } from "~/domains/rooms/rooms.queries.server";
+import type { ShownRoomState } from "~/domains/functions/hall-faults";
+import { HallBadges } from "~/components/rooms/fault-badges";
 import type { Translate } from "~/i18n";
 
 const dash = <span className="text-muted-foreground">—</span>;
 
-export function roomColumns<T extends RoomListRow = RoomListRow>(t: Translate): ColumnDef<T>[] {
+type Row = RoomListRow & { shownState?: ShownRoomState };
+
+export function roomColumns<T extends Row = Row>(
+  t: Translate,
+  namesFaults = false,
+): ColumnDef<T>[] {
   return [
     {
       accessorKey: "roomNumber",
@@ -38,10 +45,21 @@ export function roomColumns<T extends RoomListRow = RoomListRow>(t: Translate): 
       ),
     },
     {
-      accessorKey: "status",
-      meta: { sizing: "short", searchText: (row) => t(`status.room.${row.status}`) },
+      id: "status",
+      accessorFn: (row) => row.shownState?.label ?? t(`status.room.${row.status}`),
+      meta: {
+        sizing: namesFaults ? undefined : "short",
+        searchText: (row) => row.shownState?.label ?? t(`status.room.${row.status}`),
+      },
       header: t("rooms.col.status"),
-      cell: ({ row }) => <StatusCell kind="room" value={row.original.status} />,
+      cell: ({ row }) =>
+        row.original.shownState ? (
+          <span className="flex min-w-0 items-center gap-1">
+            <HallBadges summary={row.original.shownState} limit={1} />
+          </span>
+        ) : (
+          <StatusCell kind="room" value={row.original.status} />
+        ),
     },
     {
       accessorKey: "capacity",

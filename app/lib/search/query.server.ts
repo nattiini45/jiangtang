@@ -23,6 +23,7 @@ import { getAi } from "~/lib/ai/registry.server";
 import { entityHref } from "~/lib/entity-links";
 import type { EntityType } from "~/lib/realtime/events";
 import { SOURCE_TO_ENTITY, type SourceType } from "./sources.server";
+import { shownStatusLines } from "./shown-status.server";
 
 const ARM_LIMIT = 50;
 const RRF_K = 60;
@@ -272,7 +273,13 @@ export async function hybridSearch(
   const SEL_OPEN = "\u0001";
   const SEL_CLOSE = "\u0002";
   const headlineOpts = `MaxWords=30, MinWords=10, ShortWord=2, MaxFragments=2, FragmentDelimiter=" … ", StartSel=${SEL_OPEN}, StopSel=${SEL_CLOSE}`;
-  const ids = top.map((c) => c.best.row.id);
+  // The index holds the stored status; snippets show what the pages show.
+  const shown = await shownStatusLines(top);
+  const texts = top.map((c) => {
+    const replace = shown.get(`${c.sourceType}:${c.sourceId}`);
+    const text = replace ? c.best.row.text.replace(replace.stored, replace.shown) : c.best.row.text;
+    return Prisma.sql`(${c.best.row.id}::text, ${text}::text)`;
+  });
   const heads = await db.$queryRaw<{ id: string; head: string | null; lead: string }[]>`
     SELECT id,
       ts_headline('german', text, (
@@ -280,7 +287,7 @@ export async function hybridSearch(
         replace(plainto_tsquery('german', ${q})::text, '&', '|')::tsquery
       ), ${headlineOpts}) AS head,
       left(text, 200) AS lead
-    FROM "Chunk" WHERE id IN (${Prisma.join(ids)})`;
+    FROM (VALUES ${Prisma.join(texts)}) AS chunk(id, text)`;
   const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const snippetById = new Map(
     heads.map((h) => {
