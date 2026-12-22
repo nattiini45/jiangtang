@@ -12,7 +12,7 @@ with any operator action, or an explicit statement that none is required.
 ### Added
 
 - **Accounts:** Admins can let people ask for an account. Under **Administration → Sign-up and sign-in** they choose invite only (the default) or request access, list the allowed e-mail domains, pick the role an approved account starts with, and can stop new invitations and approvals from granting the admin role. Request access can be chosen once e-mail delivery is enabled and a test message has been accepted.
-- **Accounts:** While new accounts are never admins, an admin invitation issued before the switch was turned on creates a member account when it is accepted or re-issued.
+- **Accounts:** While new accounts are never admins, accepting an admin invitation issued before the switch was turned on creates a member account, and re-issuing one turns it into a member invitation.
 - **Accounts:** With request access on, the sign-in page links to a short form. The person confirms their address with an e-mailed link that lasts 24 hours, and the form answers the same whether or not the address already has an account.
 - **Accounts:** Confirmed requests wait in a queue, 50 to a page, where an admin approves or declines them; approving sends an ordinary invitation. Admins hear about each confirmed request in the app and, unless they switch it off under **My account → Email notifications**, by e-mail. Each step is recorded in the audit history.
 
