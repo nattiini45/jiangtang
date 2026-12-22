@@ -73,5 +73,5 @@ export const signupDe = {
   "signup.verify.done":
     "Bestätigt. Sobald ein Admin die Anfrage freigibt, bekommst du eine Einladung per E-Mail.",
   "signup.verify.used":
-    "Diese Adresse ist schon bestätigt. Du musst hier nichts mehr tun: Ein Admin prüft deine Anfrage; wird sie freigegeben, bekommst du eine Einladung per E-Mail.",
+    "Diese Adresse ist schon bestätigt. Du musst hier nichts mehr tun: Wird deine Anfrage freigegeben, bekommst du eine Einladung per E-Mail.",
 };

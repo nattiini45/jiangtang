@@ -48,7 +48,7 @@ export const signupEn = {
   "signup.queue.declineLabel": "Decline the request from {name}",
   "signup.queue.approved": "Approved. The person gets an invitation by email.",
   "signup.queue.approvedNoMail":
-    "Approved, but the invitation couldn't be sent. Re-issue it under Invitations.",
+    "Approved, but the invitation couldn't be sent. Re-issue the link under Invitations and pass it on.",
   "signup.queue.declined": "Declined.",
   "signup.queue.resultFor": "Request from {name}:",
   "signup.queue.previous": "Previous requests",
@@ -73,5 +73,5 @@ export const signupEn = {
   "signup.verify.done":
     "Confirmed. Once an admin approves the request, you'll get an invitation by email.",
   "signup.verify.used":
-    "This address is already confirmed. There's nothing more to do here: an admin reviews your request, and if it's approved, you get an invitation by email.",
+    "This address is already confirmed. There's nothing more to do here: if your request is approved, you get an invitation by email.",
 } satisfies Record<keyof typeof signupDe, string>;

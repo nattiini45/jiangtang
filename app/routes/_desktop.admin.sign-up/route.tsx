@@ -143,7 +143,8 @@ export default function SignUpAdmin({ loaderData, actionData }: Route.ComponentP
       <Link
         to={`?page=${to}`}
         preventScrollReset
-        onClick={() => (paged.current = true)}
+        // A modified click opens another tab, so this page does not change.
+        onClick={(event) => (paged.current = !(event.metaKey || event.ctrlKey || event.shiftKey))}
         className={className}
       >
         {label}

@@ -177,7 +177,7 @@ test.describe("signed out", () => {
 
     await page.goto(path);
     await expect(page.getByText("Diese Adresse ist schon bestätigt.")).toBeVisible();
-    await expect(page.getByText("wird sie freigegeben")).toBeVisible();
+    await expect(page.getByText("Wird deine Anfrage freigegeben")).toBeVisible();
     await expect(page.getByRole("button", { name: "Adresse bestätigen" })).toHaveCount(0);
 
     await page.goto(`/request-access/verify/${"0".repeat(48)}`);
