@@ -6,6 +6,7 @@ import { createTicket, transitionTicket } from "~/domains/tickets/tickets.mutati
 import { ticketCreateSchema } from "~/domains/tickets/tickets.schema";
 import { createEquipment, setSubstitution } from "~/domains/inventory/inventory.mutations.server";
 import { equipmentCreateSchema } from "~/domains/inventory/inventory.schema";
+import { getRoomDashboard } from "~/domains/rooms/rooms.dashboard.server";
 import { reconcileFunctionsInTx } from "../functions.library.server";
 import { getFunctionStates } from "../functions.queries.server";
 import { setFunctionState } from "../rounds.mutations.server";
@@ -199,5 +200,15 @@ describe("what a hall shows from reporting to resolving", () => {
     await projector(room.id);
     await report({ roomId: room.id, functionId: picture, impact: "DOWN" });
     expect((await shown(room.id)).label).toBe("Out of service · 1 open fault");
+  });
+
+  it("lists a ticket that names only a device among the hall's tickets", async () => {
+    const room = await hall();
+    const device = await projector(room.id);
+    const fault = await report({ equipmentId: device.id, impact: "DOWN" });
+    expect(fault.roomId).toBeNull();
+    expect((await shown(room.id)).state).toBe("DOWN");
+    const dashboard = await getRoomDashboard(room.slug);
+    expect(dashboard!.openTickets.map((ticket) => ticket.id)).toEqual([fault.id]);
   });
 });
