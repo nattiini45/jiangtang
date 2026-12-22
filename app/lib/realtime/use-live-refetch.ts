@@ -1,5 +1,6 @@
 import * as React from "react";
 import { useRevalidator } from "react-router";
+import { holdsDraft, mayReload } from "~/lib/realtime/draft-hold";
 import { connectLive, probeStream } from "~/lib/realtime/live-connection";
 
 const STREAM_URL = "/api/realtime";
@@ -29,7 +30,10 @@ export function useLiveRefetch(): void {
       url: STREAM_URL,
       createEventSource: (url) => new EventSource(url),
       onRevalidate: () => {
-        void revalidate();
+        if (!holdsDraft()) return void revalidate();
+        void mayReload().then((may) => {
+          if (may) void revalidate();
+        });
       },
       probe: probeStream,
     });

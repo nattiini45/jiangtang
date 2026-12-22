@@ -6,6 +6,7 @@ export async function uploadTicketPhotos(
   photos: File[],
   redirectTo: string,
   owner?: string,
+  onSignedOut?: () => void,
 ) {
   const failed: File[] = [];
   for (const photo of photos) {
@@ -22,8 +23,9 @@ export async function uploadTicketPhotos(
       });
       const landed = new URL(response.url);
       // An expired session answers with the sign-in page, and that is a 200.
-      if (!response.ok || landed.pathname === "/login" || landed.searchParams.has("uploadError"))
-        failed.push(photo);
+      const signedOut = response.status === 403 || landed.pathname === "/login";
+      if (signedOut) onSignedOut?.();
+      if (signedOut || !response.ok || landed.searchParams.has("uploadError")) failed.push(photo);
     } catch {
       failed.push(photo);
     }

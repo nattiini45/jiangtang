@@ -27,6 +27,8 @@ import { useT } from "~/i18n/use-t";
  * Every attempt at the same entry goes out under one clientId, kept until the
  * entry is sent or stored: an attempt whose answer was lost may have created
  * the row, and the shared id makes the retry return it instead of a second one.
+ * `freshOnEdit` gives a changed form a new id, because the server would answer
+ * the old one with the earlier row and drop the change.
  */
 export function useCaptureSubmit(action: string, owner?: string) {
   const [state, setState] = React.useState<
@@ -37,11 +39,12 @@ export function useCaptureSubmit(action: string, owner?: string) {
   const queueOwner = useQueueOwner();
   const userId = owner ?? queueOwner;
   const entryId = React.useRef<string | null>(null);
+  const lastSent = React.useRef<string | null>(null);
 
   const submit = React.useCallback(
     async (
       form: HTMLFormElement,
-      { queue = true }: { queue?: boolean } = {},
+      { queue = true, freshOnEdit = false }: { queue?: boolean; freshOnEdit?: boolean } = {},
     ): Promise<CaptureResult | null> => {
       const fields: Record<string, string> = {};
       new FormData(form).forEach((v, k) => {
@@ -51,6 +54,9 @@ export function useCaptureSubmit(action: string, owner?: string) {
       setError(null);
       // Without the fallback the "queued" entry lands in a throwaway store.
       const store = queue ? defaultStore() : new MemoryQueueStore();
+      const sent = JSON.stringify(fields);
+      if (freshOnEdit && lastSent.current !== sent) entryId.current = null;
+      lastSent.current = sent;
       entryId.current ??= newClientId();
       const result = await captureOrQueue(action, fields, store, fetch, userId, entryId.current);
       // Sent, or stored in the real queue: the next submit is a new entry.
@@ -76,6 +82,25 @@ export function useCaptureSubmit(action: string, owner?: string) {
   return { state, error, submit };
 }
 
+function SignInLink() {
+  const t = useT();
+  return (
+    <a href="/login" target="_blank" rel="noopener" className="underline underline-offset-4">
+      {t("mobile.capture.signInAction")}
+    </a>
+  );
+}
+
+/** Why the photos of a saved fault report did not arrive, when signing in will help. */
+export function PhotosSignedOutNotice({ className }: { className?: string }) {
+  const t = useT();
+  return (
+    <p className={className}>
+      {t("functions.photosSignedOut")} <SignInLink />
+    </p>
+  );
+}
+
 /** Why a fault report that cannot wait in the queue has not been sent. */
 export function UnsentFaultNotice({
   offline,
@@ -95,9 +120,7 @@ export function UnsentFaultNotice({
       {signedOut ? (
         <>
           {" "}
-          <a href="/login" target="_blank" rel="noopener" className="underline underline-offset-4">
-            {t("mobile.capture.signInAction")}
-          </a>
+          <SignInLink />
         </>
       ) : null}
     </p>

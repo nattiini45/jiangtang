@@ -1,6 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRevalidator, useRouteLoaderData } from "react-router";
-import { UnsentFaultNotice, useCaptureSubmit } from "~/components/mobile/capture-form";
+import {
+  PhotosSignedOutNotice,
+  UnsentFaultNotice,
+  useCaptureSubmit,
+} from "~/components/mobile/capture-form";
 import { MobilePhotoCapture } from "~/components/mobile/mobile-photo-capture";
 import { uploadTicketPhotos } from "~/components/tickets/upload-photos";
 import { KnownFixes } from "~/components/rooms/room-functions";
@@ -9,10 +13,20 @@ import { Label } from "~/components/ui/label";
 import { Select } from "~/components/ui/select";
 import { Textarea } from "~/components/ui/textarea";
 import type { RoomFunctionState } from "~/domains/functions/functions.queries.server";
+import { useDraftHold } from "~/lib/realtime/draft-hold";
 import { useT } from "~/i18n/use-t";
 
 const CHOICE =
   "has-checked:bg-selected bg-card flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm shadow-[inset_0_0_0_1px_var(--input)]";
+
+/** A save in flight, or a saved fault still waiting for its photos. */
+export type ReportBusy = "saving" | "held" | null;
+
+/** Moves the focus, unless the user has moved it out of the report themselves. */
+export function focusFromReport(target: HTMLElement | null | undefined) {
+  const active = document.activeElement;
+  if (!active || active === document.body || active.closest("[data-report-panel]")) target?.focus();
+}
 
 /**
  * Reports a fault from the hall page. It posts to the phone's report action, so
@@ -31,7 +45,7 @@ export function ReportForm({
   preselected?: string;
   onCancel: () => void;
   onSaved: (functionId: string) => void;
-  onBusy: (busy: boolean) => void;
+  onBusy: (busy: ReportBusy) => void;
 }) {
   const t = useT();
   const revalidator = useRevalidator();
@@ -43,10 +57,15 @@ export function ReportForm({
   const [savedId, setSavedId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [offline, setOffline] = useState(false);
+  const [signedOut, setSignedOut] = useState(false);
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  const retryRef = useRef<HTMLButtonElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
   const layout = useRouteLoaderData<{ user: { id: string } }>("routes/_desktop");
   // Who the form was opened by: another tab can sign someone else in while it is open.
   const [owner] = useState(layout?.user.id);
   const { state, error, submit } = useCaptureSubmit("/m/tickets/new", owner);
+  useDraftHold(state === "sending" || uploading);
   const selected = usable.find((row) => row.functionId === functionId);
 
   useEffect(() => {
@@ -60,32 +79,53 @@ export function ReportForm({
     };
   }, []);
 
+  useEffect(() => {
+    if (savedId) focusFromReport(uploading ? statusRef.current : retryRef.current);
+  }, [savedId, uploading]);
+
+  useEffect(() => {
+    if (state === "unsent" || state === "unsentSignin" || state === "refused")
+      focusFromReport(submitRef.current);
+  }, [state]);
+
+  // Reloading waits for the photos: offline or signed out, it would replace this form.
+  const finish = () => {
+    if (navigator.onLine) void revalidator.revalidate();
+    onSaved(functionId);
+  };
+
   const upload = async (id: string) => {
-    onBusy(true);
+    onBusy("saving");
     setUploading(true);
+    setSignedOut(false);
     setAttempted(photos.length);
-    const failed = await uploadTicketPhotos(id, photos, `/tickets/${id}`, owner);
+    const failed = await uploadTicketPhotos(id, photos, `/tickets/${id}`, owner, () =>
+      setSignedOut(true),
+    );
     setUploading(false);
-    onBusy(false);
     setPhotos(failed);
-    if (!failed.length) onSaved(functionId);
+    if (failed.length) return onBusy("held");
+    finish();
   };
 
   if (savedId)
     return (
-      <div className="flex flex-col items-start gap-3 text-sm">
+      <div data-report-panel className="flex flex-col items-start gap-3 text-sm">
         {uploading ? (
-          <p role="status">{t("mobile.entry.uploading")}</p>
+          <p role="status" ref={statusRef} tabIndex={-1}>
+            {t("mobile.entry.uploading")}
+          </p>
         ) : (
           <>
             <p role="alert" className="text-destructive">
               {t("mobile.entry.uploadFailed", { failed: photos.length, total: attempted })}
             </p>
+            {signedOut ? <PhotosSignedOutNotice /> : null}
             <div className="flex flex-wrap gap-2">
-              <Button type="button" onClick={() => void upload(savedId)}>
+              <Button ref={retryRef} type="button" onClick={() => void upload(savedId)}>
                 {t("mobile.entry.retry")}
               </Button>
-              <Button type="button" variant="tertiary" onClick={() => onSaved(functionId)}>
+              <Button type="button" variant="tertiary" onClick={finish}>
                 {t("functions.close")}
               </Button>
             </div>
@@ -96,6 +136,7 @@ export function ReportForm({
 
   return (
     <form
+      data-report-panel
       className="grid min-w-0 gap-4 lg:grid-cols-2 lg:gap-x-6"
       aria-label={
         selected && preselected
@@ -105,12 +146,10 @@ export function ReportForm({
       onSubmit={async (event) => {
         event.preventDefault();
         if (offline) return;
-        onBusy(true);
-        const result = await submit(event.currentTarget, { queue: false });
-        if (result?.state !== "sent" || !result.id) return onBusy(false);
-        onBusy(false);
-        void revalidator.revalidate();
-        if (!photos.length) return onSaved(functionId);
+        onBusy("saving");
+        const result = await submit(event.currentTarget, { queue: false, freshOnEdit: true });
+        if (result?.state !== "sent" || !result.id) return onBusy(null);
+        if (!photos.length) return finish();
         setSavedId(result.id);
         void upload(result.id);
       }}
@@ -197,7 +236,11 @@ export function ReportForm({
         <Button type="button" variant="tertiary" onClick={onCancel} disabled={state === "sending"}>
           {t("common.cancel")}
         </Button>
-        <Button type="submit" disabled={offline || state === "sending" || !selected || !impact}>
+        <Button
+          ref={submitRef}
+          type="submit"
+          disabled={offline || state === "sending" || !selected || !impact}
+        >
           {state === "sending" ? t("mobile.entry.submitting") : t("mobile.entry.submit")}
         </Button>
       </div>

@@ -13,7 +13,12 @@ import { getFunctionStates } from "~/domains/functions/functions.queries.server"
 import { listTicketTargets } from "~/domains/tickets/tickets.queries.server";
 import { ticketCreateSchema } from "~/domains/tickets/tickets.schema";
 import { createTicket } from "~/domains/tickets/tickets.mutations.server";
-import { UnsentFaultNotice, useCaptureSubmit } from "~/components/mobile/capture-form";
+import {
+  PhotosSignedOutNotice,
+  UnsentFaultNotice,
+  useCaptureSubmit,
+} from "~/components/mobile/capture-form";
+import { useDraftHold } from "~/lib/realtime/draft-hold";
 import { useQueueOwner } from "~/lib/pwa/offline-queue";
 import { uploadTicketPhotos } from "~/components/tickets/upload-photos";
 import { MobilePhotoCapture } from "~/components/mobile/mobile-photo-capture";
@@ -87,8 +92,11 @@ export default function ReportFault({ loaderData }: Route.ComponentProps) {
   const [uploadError, setUploadError] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [offline, setOffline] = useState(false);
-  const { state, error, submit } = useCaptureSubmit("/m/tickets/new");
-  const owner = useQueueOwner();
+  // Who the form was opened by: another tab can sign someone else in while it is open.
+  const [owner] = useState(useQueueOwner());
+  const { state, error, submit } = useCaptureSubmit("/m/tickets/new", owner);
+  const [signedOut, setSignedOut] = useState(false);
+  useDraftHold(state === "sending" || uploading);
   const functions = loaderData.functions.filter((row) => row.roomId === roomId);
   const selected = functions.find((row) => row.functionId === functionId);
   const room = loaderData.rooms.find((row) => row.id === roomId);
@@ -105,7 +113,10 @@ export default function ReportFault({ loaderData }: Route.ComponentProps) {
 
   const upload = async (id: string) => {
     setUploading(true);
-    const failed = await uploadTicketPhotos(id, photos, `/m/tickets/${id}`, owner);
+    setSignedOut(false);
+    const failed = await uploadTicketPhotos(id, photos, `/m/tickets/${id}`, owner, () =>
+      setSignedOut(true),
+    );
     setUploading(false);
     if (!failed.length) {
       void navigate(`/m/rooms/${selected!.roomSlug}#function-${functionId}`);
@@ -124,6 +135,7 @@ export default function ReportFault({ loaderData }: Route.ComponentProps) {
             <p role="alert" className="text-destructive">
               {t("mobile.entry.uploadFailed", { failed: photos.length, total: photos.length })}
             </p>
+            {signedOut ? <PhotosSignedOutNotice className="text-sm" /> : null}
             <Button disabled={uploading} onClick={() => void upload(savedId)} className="min-h-11">
               {t("mobile.entry.retry")}
             </Button>
@@ -142,7 +154,7 @@ export default function ReportFault({ loaderData }: Route.ComponentProps) {
       onSubmit={async (event) => {
         event.preventDefault();
         if (offline) return;
-        const result = await submit(event.currentTarget, { queue: false });
+        const result = await submit(event.currentTarget, { queue: false, freshOnEdit: true });
         if (result?.state === "sent" && result.id) {
           setSavedId(result.id);
           void upload(result.id);
