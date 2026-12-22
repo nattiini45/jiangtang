@@ -37,10 +37,16 @@ export function sealSecret(key: string, value: string) {
   return Buffer.concat([iv, cipher.getAuthTag(), data]);
 }
 
-export async function getSetting<T extends Prisma.InputJsonValue>(setting: PublicSetting<T>) {
+export async function getSetting<T extends Prisma.InputJsonValue>(
+  setting: PublicSetting<T>,
+  client: Pick<Tx, "setting"> = db,
+) {
   const pinned = setting.readEnvironment?.();
   if (pinned !== undefined) return pinned;
-  const row = await db.setting.findUnique({ where: { key: setting.key }, select: { value: true } });
+  const row = await client.setting.findUnique({
+    where: { key: setting.key },
+    select: { value: true },
+  });
   return row?.value == null ? setting.defaultValue : setting.schema.parse(row.value);
 }
 
