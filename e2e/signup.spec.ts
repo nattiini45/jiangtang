@@ -46,14 +46,18 @@ test.beforeAll(async () => {
   );
 });
 
-test.afterAll(async () => {
-  // Confirming a request notifies every admin, and unread ones would show up in later specs.
+/** Confirming a request notifies every admin, and unread ones would show up in later specs. */
+async function clearRequests() {
   const requests = await db.accessRequest.findMany({ where: mine, select: { id: true } });
   await db.notification.deleteMany({
     where: { entityId: { in: [...requests.map((row) => row.id), address("badge")] } },
   });
   await db.accessRequest.deleteMany({ where: mine });
   await db.invitation.deleteMany({ where: mine });
+}
+
+test.afterAll(async () => {
+  await clearRequests();
   await db.mailDelivery.deleteMany({ where: { recipient: { endsWith: `@${DOMAIN}` } } });
   await db.setting.deleteMany({ where: { key: { in: ["smtp", signupPolicySetting.key] } } });
   await db.$disconnect();
@@ -61,8 +65,7 @@ test.afterAll(async () => {
 
 /** Confirmed requests in a fixed order, named Person 001 upwards. */
 async function seedQueue(count: number) {
-  await db.accessRequest.deleteMany({ where: mine });
-  await db.invitation.deleteMany({ where: mine });
+  await clearRequests();
   await db.accessRequest.createMany({
     data: Array.from({ length: count }, (_, i) => ({
       email: address(`p${i + 1}`),
