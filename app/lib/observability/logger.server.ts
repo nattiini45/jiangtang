@@ -50,10 +50,12 @@ export const logger = pino({
 
 /**
  * Replaces the token segment of token-bearing routes (the iCal feed, the invite
- * link and the password reset link) and personal access tokens wherever their
- * distinctive prefix occurs, so a request log line never carries a credential.
+ * link, the password reset link and the access request confirmation) and personal
+ * access tokens wherever their distinctive prefix occurs, so a request log line
+ * never carries a credential.
  */
-const TOKEN_SEGMENT = /(\/(?:calendar|accept-invite|reset-password)\/)[^/?#]+/gi;
+const TOKEN_SEGMENT =
+  /(\/(?:calendar|accept-invite|reset-password|request-access\/verify)\/)[^/?#]+/gi;
 
 export function redactTokenSegments(url: string): string {
   return url

@@ -34,6 +34,12 @@ function tokenHash(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
+function linkHash(token: string) {
+  return /^[0-9a-f]{48}$/.test(token) ? tokenHash(token) : null;
+}
+
+const waiting = { verifiedAt: { not: null }, approvedAt: null, declinedAt: null };
+
 /**
  * Records a request and mails a confirmation link. The answer is the same whether
  * or not the address already has an account, an invitation or a request, so the
@@ -101,20 +107,27 @@ async function addressTaken(tx: Tx, email: string) {
     where: { email: { equals: email, mode: "insensitive" }, acceptedAt: null, revokedAt: null },
   });
   if (open > 0) return true;
-  const waiting = await tx.accessRequest.count({
-    where: {
-      email: { equals: email, mode: "insensitive" },
-      verifiedAt: { not: null },
-      approvedAt: null,
-      declinedAt: null,
-    },
+  const queued = await tx.accessRequest.count({
+    where: { email: { equals: email, mode: "insensitive" }, ...waiting },
   });
-  return waiting > 0;
+  return queued > 0;
+}
+
+/**
+ * Whether this link has already done its job. The hash stays after confirmation
+ * for this, so only someone holding the mailed token learns anything.
+ */
+export async function isAccessRequestConfirmed(token: string) {
+  const hash = linkHash(token);
+  if (!hash) return false;
+  return (
+    (await db.accessRequest.count({ where: { tokenHash: hash, verifiedAt: { not: null } } })) > 0
+  );
 }
 
 /** Confirms the address behind a request and puts it in the approval queue. */
 export async function verifyAccessRequest(token: string) {
-  const hash = /^[0-9a-f]{48}$/.test(token) ? tokenHash(token) : null;
+  const hash = linkHash(token);
   const row = hash ? await db.accessRequest.findUnique({ where: { tokenHash: hash } }) : null;
   if (!row || row.verifiedAt || row.expiresAt <= new Date()) {
     throw new NotFoundError(tr("signup.err.linkInvalid"));
@@ -124,7 +137,7 @@ export async function verifyAccessRequest(token: string) {
     async (tx, audit) => {
       const updated = await tx.accessRequest.updateMany({
         where: { id: row.id, tokenHash: hash, verifiedAt: null },
-        data: { verifiedAt: new Date(), tokenHash: null },
+        data: { verifiedAt: new Date() },
       });
       if (updated.count === 0) throw new NotFoundError(tr("signup.err.linkInvalid"));
       await audit({
@@ -158,12 +171,18 @@ export async function verifyAccessRequest(token: string) {
   }
 }
 
-export async function listAccessRequests() {
+export async function listAccessRequests(page: { offset?: number; limit?: number } = {}) {
   return db.accessRequest.findMany({
-    where: { verifiedAt: { not: null }, approvedAt: null, declinedAt: null },
-    orderBy: { verifiedAt: "asc" },
+    where: waiting,
+    orderBy: [{ verifiedAt: "asc" }, { id: "asc" }],
+    skip: page.offset,
+    take: page.limit,
     select: { id: true, email: true, name: true, note: true, verifiedAt: true },
   });
+}
+
+export async function countAccessRequests() {
+  return db.accessRequest.count({ where: waiting });
 }
 
 /** Up to six letters from the name, extended until no account holds them. */
