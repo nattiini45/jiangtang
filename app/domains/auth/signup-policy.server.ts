@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { accountMailReady } from "~/domains/auth/account-mail.server";
 import type { AuditActor } from "~/lib/audit.server";
+import type { Tx } from "~/lib/db.server";
 import { ValidationError } from "~/lib/errors.server";
 import { getSetting, updateSettings } from "~/lib/settings.server";
 import { tr } from "~/i18n/request-locale.server";
@@ -30,8 +31,8 @@ export const signupPolicySetting = {
   } satisfies SignupPolicy as SignupPolicy,
 };
 
-export async function getSignupPolicy(): Promise<SignupPolicy> {
-  return getSetting(signupPolicySetting);
+export async function getSignupPolicy(client?: Pick<Tx, "setting">): Promise<SignupPolicy> {
+  return getSetting(signupPolicySetting, client);
 }
 
 /** The policy as it applies now: request access falls back to invite only without working e-mail. */

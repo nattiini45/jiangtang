@@ -317,9 +317,12 @@ one-time invitation links in `/admin/users` (`accept-invite.$token`). The sign-u
 (`/admin/sign-up`, stored in the settings store) can switch on request access when email works:
 `request-access` and `request-access_.verify.$token` record and confirm a request
 (`app/domains/auth/access-requests.server.ts`), and an admin's approval issues an ordinary
-invitation, so every account still starts from one. The two roles are `ADMIN` (also
-manages accounts) and `MEMBER`; `app/lib/rbac.server.ts` holds the permission matrix (`can`, `roleRequiredFor`); `requireUser` and
-`requireRole` in `app/lib/auth.server.ts` guard loaders and actions. Every protected route's loader
+invitation, so every account still starts from one. While the policy says new accounts are never
+admins, an open admin invitation becomes a member one when it is re-issued or accepted; the
+first-admin bootstrap (`app/lib/auth-bootstrap.server.ts`) is exempt. The two roles are `ADMIN` (also
+manages accounts) and `MEMBER`; `app/lib/rbac.server.ts` holds the permission matrix (`can`,
+`roleRequiredFor`); `requireUser` and `requireRole` in
+`app/lib/auth.server.ts` guard loaders and actions. Every protected route's loader
 and action calls one of them itself rather than relying on its layout, because a single-fetch `.data`
 request with `?_routes=` runs only the named loaders. `test/routes/route-auth-guard.test.ts` calls
 every handler anonymously and fails unless it redirects to `/login` without touching the database

@@ -152,6 +152,11 @@ export async function insertInvite(
   return token;
 }
 
+/** The role an open invitation may still grant under the current sign-up policy. */
+async function invitedRole(tx: Tx, role: UserRole): Promise<UserRole> {
+  return (await getSignupPolicy(tx)).neverAdmin ? "MEMBER" : role;
+}
+
 export async function changeInvitation(
   id: string,
   intent: "revoke" | "reissue",
@@ -166,10 +171,11 @@ export async function changeInvitation(
     if (state !== "pending" && !(intent === "reissue" && state === "expired")) {
       throw new ValidationError({}, [tr("admin.invitations.changed")]);
     }
+    const role = token ? await invitedRole(tx, row.role) : row.role;
     await tx.invitation.update({
       where: { id },
       data: token
-        ? { tokenHash: inviteHash(token), expiresAt: new Date(Date.now() + INVITE_TTL_MS) }
+        ? { tokenHash: inviteHash(token), expiresAt: new Date(Date.now() + INVITE_TTL_MS), role }
         : { tokenHash: null, revokedAt: new Date() },
     });
     await tx.verification.deleteMany({ where: { id } });
@@ -177,7 +183,7 @@ export async function changeInvitation(
       action: token ? "InvitationReissued" : "InvitationRevoked",
       entityType: "user",
       entityId: row.email,
-      data: { invitationId: id },
+      data: token ? { invitationId: id, role } : { invitationId: id },
     });
   });
   return token;
@@ -278,6 +284,7 @@ export async function acceptInvite(
     const created = await txWithAudit(selfActor, async (tx, audit) => {
       await tx.$queryRaw`SELECT id FROM "Invitation" WHERE id = ${invite.id} FOR UPDATE`;
       invite = await findInvite(tx, invite.token);
+      invite = { ...invite, role: await invitedRole(tx, invite.role) };
       const clash = await findInviteClash(tx, email, invite.initials);
       if (clash) throw acceptClashError(clash, invite);
 
@@ -302,7 +309,7 @@ export async function acceptInvite(
 
       await tx.invitation.update({
         where: { id: invite.id },
-        data: { acceptedAt: new Date(), tokenHash: null },
+        data: { acceptedAt: new Date(), tokenHash: null, role: invite.role },
       });
       await tx.verification.deleteMany({ where: { id: invite.id } });
       const others = await tx.invitation.findMany({
