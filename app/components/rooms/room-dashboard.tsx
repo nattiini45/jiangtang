@@ -98,6 +98,7 @@ export function RoomDashboard({ data }: { data: RoomDashboardData }) {
       </div>
 
       <RoomFunctions
+        key={room.id}
         functions={data.functions}
         roomId={room.id}
         impacts={Object.fromEntries(equipment.map((device) => [device.id, device.faultImpact]))}

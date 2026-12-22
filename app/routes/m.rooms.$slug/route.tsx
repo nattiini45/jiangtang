@@ -115,6 +115,7 @@ export default function MobileRoomDetail({ loaderData }: Route.ComponentProps) {
       </Button>
       <FieldValues fields={room.fields} foldAfter={8} />
       <RoomFunctions
+        key={room.id}
         functions={loaderData.data.functions}
         roomId={room.id}
         impacts={Object.fromEntries(equipment.map((device) => [device.id, device.faultImpact]))}

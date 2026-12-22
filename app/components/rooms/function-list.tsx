@@ -228,7 +228,7 @@ export function FunctionList({
       {mobile ? (
         <ul className="divide-y rounded-lg bg-card shadow-surface-2">
           {rows.map((row) => (
-            <li key={`${row.roomId}-${row.anchor}`}>
+            <li key={`${row.roomId}-${row.functionId ?? row.faults[0].id}`}>
               <Link to={href(row)} className="flex min-h-12 flex-col gap-2 p-3 hover:bg-hover">
                 <span className="flex min-w-0 gap-1 text-sm font-semibold" title={row.roomName}>
                   <span className="truncate">{row.roomName}</span>
