@@ -33,7 +33,7 @@ with any operator action, or an explicit statement that none is required.
 ### Upgrade notes
 
 - Back up the database and uploads first, as always. The normal update then runs one new migration before the app starts. It only adds: the `AccessRequest` table and the value `ACCESS_REQUESTED` for notification types. It changes no existing row, so 0.3.0 runs against the upgraded schema as long as nothing has stored that value.
-- **Going back to 0.3.0 without restoring a backup, after using access requests, needs one manual step.** 0.3.0 cannot read `ACCESS_REQUESTED`. Once a request has been confirmed, 0.3.0 answers the notification pages of every admin who was told about it with a server error, and an admin who switched off the "New access requests" e-mail cannot sign in at all. Stop the app (`docker compose stop app`), run this against the database (with your own user and database names if you changed them), then start 0.3.0:
+- **Going back to 0.3.0 without restoring a backup needs one manual step.** 0.3.0 cannot read `ACCESS_REQUESTED`. This release stores it once a request has been confirmed, and also when an admin switches off the "New access requests" e-mail, even while sign-up stays invite only. After the first, 0.3.0 answers the notification pages of every admin who was told about the request with a server error; after the second, that admin cannot sign in at all. Stop the app (`docker compose stop app`), run this against the database (with your own user and database names if you changed them), then start 0.3.0. It touches only rows that hold that value, so run it before any such downgrade:
 
   ```sh
   docker compose exec -T postgres psql -U jiangtang -d jiangtang <<'SQL'
