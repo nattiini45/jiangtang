@@ -132,7 +132,6 @@ export const functionsDe = {
   "functions.since": "Seit {date}",
   "functions.before": "Seit vor dem {date}",
   "functions.report": "Störung melden",
-  "functions.roomHint": "Mindestens eine Funktion geht nicht. Der Raumstatus ist unabhängig davon.",
   "functions.impact": "Auswirkung",
   "functions.choose": "Funktion wählen",
   "functions.note": "Notiz (optional)",

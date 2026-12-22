@@ -122,10 +122,12 @@ test("a room's functions and their devices fit both desktop densities and langua
       );
     }
   await page.getByRole("button", { name: t("en", "functions.report"), exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`/m/tickets/new\\?roomId=${roomId}`));
   await expect(
-    page.getByRole("radio", { name: "Sound and microphones", exact: true }),
+    page
+      .getByRole("form", { name: t("en", "functions.report") })
+      .getByRole("radio", { name: "Sound and microphones", exact: true }),
   ).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/rooms/${slug}$`));
 });
 
 test("a phone fault takes under 30 seconds and updates the room live", async ({

@@ -5,6 +5,7 @@ import { FieldValues } from "~/components/fields/field-values";
 import { ExternalLink } from "lucide-react";
 import { DateCell } from "~/components/data-grid";
 import { StatusBadge } from "~/components/ui/status-badge";
+import { DeviceStateBadge, HallBadges } from "~/components/rooms/fault-badges";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { micKindLabel } from "~/components/inventory/labels";
@@ -62,7 +63,7 @@ export function RoomDashboard({ data }: { data: RoomDashboardData }) {
             {room.name}
           </h1>
           {room.roomNumber ? <span className="nums text-sm">{room.roomNumber}</span> : null}
-          <StatusBadge kind="room" value={room.status} />
+          <HallBadges summary={data.hall} />
         </div>
         <div className="flex shrink-0 gap-2">
           <Button asChild variant="tertiary">
@@ -99,7 +100,8 @@ export function RoomDashboard({ data }: { data: RoomDashboardData }) {
       <RoomFunctions
         functions={data.functions}
         roomId={room.id}
-        roomStatus={room.status}
+        impacts={Object.fromEntries(equipment.map((device) => [device.id, device.faultImpact]))}
+        roomFaults={data.roomFaults}
         roomSlug={room.slug}
         knownIssues={room.knownIssues}
         fixFunctions={data.fixFunctions}
@@ -210,7 +212,7 @@ export function RoomDashboard({ data }: { data: RoomDashboardData }) {
                             ) : null}
                           </div>
                           <span className="shrink-0">
-                            <StatusBadge kind="equipment" value={u.status} />
+                            <DeviceStateBadge status={u.status} impact={u.faultImpact} />
                           </span>
                         </li>
                       ))}

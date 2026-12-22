@@ -15,9 +15,11 @@ import { Camera, ImagePlus } from "lucide-react";
 export function MobilePhotoCapture({
   onCapture,
   existingCount,
+  camera = true,
 }: {
   onCapture: (file: File) => void;
   existingCount: number;
+  camera?: boolean;
 }) {
   const t = useT();
   const [stream, setStream] = React.useState<MediaStream | null>(null);
@@ -120,7 +122,7 @@ export function MobilePhotoCapture({
 
   return (
     <div className="flex flex-col gap-2">
-      {stream ? (
+      {!camera ? null : stream ? (
         <div className="flex flex-col gap-2">
           {/* a live camera feed has no captions (jsx-a11y media-has-caption N/A) */}
           <video
@@ -159,7 +161,7 @@ export function MobilePhotoCapture({
       )}
       <Button
         type="button"
-        variant="ghost"
+        variant={camera ? "ghost" : "secondary"}
         className="min-h-11"
         onClick={() => {
           fileInputRef.current?.removeAttribute("capture");

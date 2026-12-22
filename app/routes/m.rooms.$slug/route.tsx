@@ -18,6 +18,7 @@ import { formatDateWith, formatRange } from "~/i18n/format";
 import { QrCode } from "~/components/qr/qr-code";
 import { qrSvg } from "~/lib/qr.server";
 import { StatusBadge } from "~/components/ui/status-badge";
+import { DeviceStateBadge, HallBadges } from "~/components/rooms/fault-badges";
 import { Button, buttonVariants } from "~/components/ui/button";
 import { categoryLabel } from "~/components/inventory/labels";
 import { t as translate } from "~/i18n";
@@ -76,7 +77,7 @@ export default function MobileRoomDetail({ loaderData }: Route.ComponentProps) {
   const [opened, setOpened] = useState<string[]>([]);
   const locale = useLocale();
   const t = useT();
-  const { room, equipment, openTickets } = loaderData.data;
+  const { room, equipment, openTickets, hall } = loaderData.data;
   const { attachments, day, date, bookings } = loaderData;
   const createHref = calendarSlotHref(day, 9, room.id, true);
   return (
@@ -97,8 +98,10 @@ export default function MobileRoomDetail({ loaderData }: Route.ComponentProps) {
           </p>
         ) : null}
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-muted-foreground">{t("mobileDetails.roomStatus")}</span>
-          <StatusBadge kind="room" value={room.status} />
+          {hall.stored ? (
+            <span className="text-muted-foreground">{t("mobileDetails.roomStatus")}</span>
+          ) : null}
+          <HallBadges summary={hall} />
         </div>
         <p className="text-muted-foreground nums text-xs">
           {room.roomNumber ? <span className="font-mono">{room.roomNumber}</span> : null}
@@ -114,7 +117,8 @@ export default function MobileRoomDetail({ loaderData }: Route.ComponentProps) {
       <RoomFunctions
         functions={loaderData.data.functions}
         roomId={room.id}
-        roomStatus={room.status}
+        impacts={Object.fromEntries(equipment.map((device) => [device.id, device.faultImpact]))}
+        roomFaults={loaderData.data.roomFaults}
         roomSlug={room.slug}
         knownIssues={room.knownIssues}
         fixFunctions={loaderData.data.fixFunctions}
@@ -219,7 +223,7 @@ export default function MobileRoomDetail({ loaderData }: Route.ComponentProps) {
                   <span className="text-muted-foreground text-xs">
                     {categoryLabel(locale, e.category)}
                   </span>
-                  <StatusBadge kind="equipment" value={e.status} />
+                  <DeviceStateBadge status={e.status} impact={e.faultImpact} />
                   <span className="text-muted-foreground basis-full text-xs">
                     {t("mobileDetails.reportEquipment", {
                       name: e.name ?? e.modelName ?? "—",

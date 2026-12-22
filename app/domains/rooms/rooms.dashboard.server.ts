@@ -5,6 +5,12 @@ import {
   listRoomFunctions,
   type RoomFunctionState,
 } from "~/domains/functions/functions.queries.server";
+import {
+  faultsWithoutFunction,
+  listOpenHallFaults,
+  withFaultImpact,
+} from "~/domains/functions/hall-faults.server";
+import { hallSummary, type HallSummary, type Severity } from "~/domains/functions/hall-faults";
 import { withFieldValues } from "~/lib/custom-fields/display.server";
 import type { FilledField } from "~/lib/custom-fields/fields";
 import {
@@ -74,6 +80,7 @@ export interface DashboardEquipment extends Pick<
   modelName: string | null;
   frequencyMhz: number | null;
   fields: FilledField[];
+  faultImpact: Severity | null;
 }
 
 export interface DashboardRoom {
@@ -108,6 +115,8 @@ export interface DashboardRoom {
 export interface RoomDashboardData {
   fixFunctions: { id: string; name: string }[];
   functions: RoomFunctionState[];
+  hall: HallSummary;
+  roomFaults: Awaited<ReturnType<typeof listOpenHallFaults>>;
   room: DashboardRoom;
   equipment: DashboardEquipment[];
   openTickets: TicketSummary[];
@@ -131,7 +140,7 @@ export async function getRoomDashboard(slug: string): Promise<RoomDashboardData 
   if (!room) return null;
 
   const tickets = await db.ticket.findMany({
-    where: { roomId: room.id },
+    where: { OR: [{ roomId: room.id }, { roomId: null, equipment: { roomId: room.id } }] },
     orderBy: { occurredAt: "desc" },
     take: 50,
     select: { id: true, type: true, status: true, title: true, occurredAt: true, resolvedAt: true },
@@ -141,8 +150,11 @@ export async function getRoomDashboard(slug: string): Promise<RoomDashboardData 
   const history = await listEntityHistory(ENTITY_TYPE.room, room.id, 20);
 
   const equipment: DashboardEquipment[] = (
-    await withFieldValues("EQUIPMENT", await withEquipmentKinds(room.equipment))
+    await withFaultImpact(
+      await withFieldValues("EQUIPMENT", await withEquipmentKinds(room.equipment)),
+    )
   ).map((e) => ({
+    faultImpact: e.faultImpact,
     fields: e.fields,
     id: e.id,
     name: e.name,
@@ -195,9 +207,14 @@ export async function getRoomDashboard(slug: string): Promise<RoomDashboardData 
     lastCheckedAt: room.lastCheckedAt,
   };
 
+  const functions = await getFunctionStates({ roomIds: [room.id] });
+  const faults = await listOpenHallFaults([room.id]);
+
   return {
     fixFunctions: (await listRoomFunctions()).map(({ id, name }) => ({ id, name })),
-    functions: await getFunctionStates({ roomIds: [room.id] }),
+    functions,
+    hall: hallSummary({ status: room.status, functions, faultIds: faults.map((f) => f.id) }),
+    roomFaults: faultsWithoutFunction(faults, functions),
     room: dashboardRoom,
     equipment,
     openTickets: tickets.filter((t) => t.status === "OPEN" || t.status === "IN_PROGRESS"),

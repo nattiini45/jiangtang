@@ -127,8 +127,6 @@ export const functionsEn = {
   "functions.since": "Since {date}",
   "functions.before": "Since before {date}",
   "functions.report": "Report fault",
-  "functions.roomHint":
-    "At least one function doesn't work. The room status is independent of this.",
   "functions.impact": "Impact",
   "functions.choose": "Choose a function",
   "functions.note": "Note (optional)",

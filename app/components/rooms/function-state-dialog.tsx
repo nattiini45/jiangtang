@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { SlidersHorizontal } from "lucide-react";
 import { useFetcher } from "react-router";
 import {
   Dialog,
@@ -31,8 +32,12 @@ export function FunctionStateDialog({
   }, [fetcher.state, fetcher.data]);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger className={`${buttonVariants({ variant: "tertiary" })} min-h-11 self-start`}>
-        {t("functions.override.title")}
+      <DialogTrigger
+        aria-label={t("functions.override.title")}
+        title={t("functions.override.title")}
+        className={`${buttonVariants({ variant: "ghost", size: "icon-compact" })} shrink-0 max-md:min-h-11 max-md:min-w-11`}
+      >
+        <SlidersHorizontal aria-hidden />
       </DialogTrigger>
       <DialogContent className="bg-card text-foreground shadow-surface-5 fixed inset-0 m-auto h-fit max-h-[90dvh] w-[min(30rem,calc(100vw-2rem))] overflow-y-auto rounded-lg p-5 backdrop:bg-scrim">
         <DialogTitle className="text-base font-semibold">

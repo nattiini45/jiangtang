@@ -14,6 +14,7 @@ import { listTicketTargets } from "~/domains/tickets/tickets.queries.server";
 import { ticketCreateSchema } from "~/domains/tickets/tickets.schema";
 import { createTicket } from "~/domains/tickets/tickets.mutations.server";
 import { useCaptureSubmit } from "~/components/mobile/capture-form";
+import { uploadTicketPhotos } from "~/components/tickets/upload-photos";
 import { MobilePhotoCapture } from "~/components/mobile/mobile-photo-capture";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
@@ -25,11 +26,12 @@ import { KnownFixes } from "~/components/rooms/room-functions";
 export async function loader({ request }: Route.LoaderArgs) {
   await requireUser(request);
   const [targets, functions] = await Promise.all([listTicketTargets(), getFunctionStates()]);
-  const roomId = new URL(request.url).searchParams.get("roomId") ?? "";
+  const params = new URL(request.url).searchParams;
   return {
     rooms: targets.rooms,
     functions: functions.filter((row) => row.hasCarrier),
-    roomId,
+    roomId: params.get("roomId") ?? "",
+    functionId: params.get("functionId") ?? "",
   };
 }
 
@@ -47,7 +49,7 @@ export async function action({ request }: Route.ActionArgs) {
       ...raw,
       type: "INCIDENT",
       status: "OPEN",
-      channel: "PHONE",
+      channel: raw.channel === "DESKTOP" ? "DESKTOP" : "PHONE",
       title:
         String(raw.title ?? "").trim() ||
         translate(locale, "functions.faultTitle", {
@@ -76,7 +78,7 @@ export default function ReportFault({ loaderData }: Route.ComponentProps) {
   const t = useT();
   const navigate = useNavigate();
   const [roomId, setRoomId] = useState(loaderData.roomId);
-  const [functionId, setFunctionId] = useState("");
+  const [functionId, setFunctionId] = useState(loaderData.functionId);
   const [impact, setImpact] = useState("");
   const [query, setQuery] = useState("");
   const [photos, setPhotos] = useState<File[]>([]);
@@ -101,21 +103,7 @@ export default function ReportFault({ loaderData }: Route.ComponentProps) {
 
   const upload = async (id: string) => {
     setUploading(true);
-    const failed: File[] = [];
-    for (const photo of photos) {
-      const data = new FormData();
-      data.set("file", photo);
-      data.set("ticketId", id);
-      data.set("category", "TICKET");
-      data.set("redirectTo", `/m/tickets/${id}`);
-      try {
-        const response = await fetch("/attachments/upload", { method: "POST", body: data });
-        if (!response.ok || new URL(response.url).searchParams.has("uploadError"))
-          failed.push(photo);
-      } catch {
-        failed.push(photo);
-      }
-    }
+    const failed = await uploadTicketPhotos(id, photos, `/m/tickets/${id}`);
     setUploading(false);
     if (!failed.length) {
       void navigate(`/m/rooms/${selected!.roomSlug}#function-${functionId}`);
