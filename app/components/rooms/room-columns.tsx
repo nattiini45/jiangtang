@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { DateCell, StatusCell, type ColumnDef } from "~/components/data-grid";
 import type { RoomListRow } from "~/domains/rooms/rooms.queries.server";
-import type { ShownRoomState } from "~/domains/functions/hall-faults";
+import { hallBadges, type ShownRoomState } from "~/domains/functions/hall-faults";
 import { HallBadges } from "~/components/rooms/fault-badges";
 import type { Translate } from "~/i18n";
 
@@ -23,6 +23,7 @@ export function roomColumns<T extends Row = Row>(
     },
     {
       accessorKey: "name",
+      meta: { minWidth: namesFaults ? 142 : undefined },
       header: t("rooms.col.name"),
       cell: ({ row }) => (
         <Link
@@ -48,8 +49,16 @@ export function roomColumns<T extends Row = Row>(
       id: "status",
       accessorFn: (row) => row.shownState?.label ?? t(`status.room.${row.status}`),
       meta: {
-        sizing: namesFaults ? undefined : "short",
+        sizing: "short",
         searchText: (row) => row.shownState?.label ?? t(`status.room.${row.status}`),
+        // A named fault has to be readable, so the column is as wide as its pill and count.
+        maxWidth: namesFaults ? 320 : undefined,
+        rowWidth: namesFaults
+          ? (row, locale, textWidth) => {
+              const [first, ...rest] = row.shownState ? hallBadges(locale, row.shownState) : [];
+              return first ? textWidth(first.label) + 52 + (rest.length ? 20 : 0) : 0;
+            }
+          : undefined,
       },
       header: t("rooms.col.status"),
       cell: ({ row }) =>
@@ -81,6 +90,7 @@ export function roomColumns<T extends Row = Row>(
     {
       accessorFn: (row) => row.knownIssues ?? "",
       id: "knownIssues",
+      meta: namesFaults ? { minWidth: 64, givesWay: true } : undefined,
       header: t("rooms.knownIssues"),
       cell: ({ row }) =>
         row.original.knownIssues ? (

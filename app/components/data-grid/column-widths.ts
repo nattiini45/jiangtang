@@ -41,14 +41,21 @@ export function resetWidths(tableId?: string) {
 }
 
 export function layoutWidths(
-  columns: { id: string; short: boolean; content: number }[],
+  columns: {
+    id: string;
+    short: boolean;
+    content: number;
+    min?: number;
+    max?: number;
+    givesWay?: boolean;
+  }[],
   available: number,
   saved: Widths,
 ): Widths {
   const widths = Object.fromEntries(
-    columns.map(({ id, short, content }) => [
+    columns.map(({ id, short, content, max }) => [
       id,
-      saved[id] ?? Math.max(short ? MIN_WIDTH : 160, Math.min(content, short ? 260 : 320)),
+      saved[id] ?? Math.max(short ? MIN_WIDTH : 160, Math.min(content, max ?? (short ? 260 : 320))),
     ]),
   );
   const flexible = columns.filter(({ id, short }) => !short && saved[id] == null);
@@ -56,10 +63,17 @@ export function layoutWidths(
   if (remaining >= 0 && flexible.length) {
     for (const { id } of flexible) widths[id] += remaining / flexible.length;
   } else if (available > 0 && remaining < 0) {
-    const capacity = flexible.reduce((sum, { id }) => sum + widths[id] - 160, 0);
-    const shrink = Math.min(-remaining, capacity);
-    if (capacity)
-      for (const { id } of flexible) widths[id] -= (shrink * (widths[id] - 160)) / capacity;
+    let missing = -remaining;
+    for (const group of [
+      flexible.filter((column) => column.givesWay),
+      flexible.filter((column) => !column.givesWay),
+    ]) {
+      const capacity = group.reduce((sum, { id, min = 160 }) => sum + widths[id] - min, 0);
+      const shrink = Math.min(missing, capacity);
+      if (shrink <= 0) continue;
+      for (const { id, min = 160 } of group) widths[id] -= (shrink * (widths[id] - min)) / capacity;
+      missing -= shrink;
+    }
   }
   return widths;
 }

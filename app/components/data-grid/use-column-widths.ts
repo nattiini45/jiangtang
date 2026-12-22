@@ -54,9 +54,16 @@ export function useColumnWidths<T>(
       for (const column of table.getAllLeafColumns()) {
         context.font = `600 12px ${font.fontFamily}`;
         let width = context.measureText(String(column.columnDef.header ?? column.id)).width + 46;
+        const { rowWidth, searchText: search } = (column.columnDef as ColumnDef<T>).meta ?? {};
+        context.font = `400 12px ${font.fontFamily}`;
+        if (rowWidth)
+          for (const row of table.getCoreRowModel().rows)
+            width = Math.max(
+              width,
+              rowWidth(row.original, locale, (text) => context.measureText(text).width),
+            );
         context.font = `400 13px ${font.fontFamily}`;
-        const search = (column.columnDef as ColumnDef<T>).meta?.searchText;
-        for (const row of table.getCoreRowModel().rows) {
+        for (const row of rowWidth ? [] : table.getCoreRowModel().rows) {
           const value = search?.(row.original, locale) ?? row.getValue(column.id);
           if (typeof value === "string" || (typeof value === "number" && Math.abs(value) < 1e10))
             width = Math.max(width, context.measureText(String(value)).width + 28);
@@ -102,11 +109,17 @@ export function useColumnWidths<T>(
     };
   }, [table, ref, locale, data, columns, density]);
   const widths = layoutWidths(
-    table.getAllLeafColumns().map((column) => ({
-      id: column.id,
-      short: (column.columnDef as ColumnDef<T>).meta?.sizing === "short",
-      content: content[column.id] ?? 160,
-    })),
+    table.getAllLeafColumns().map((column) => {
+      const meta = (column.columnDef as ColumnDef<T>).meta;
+      return {
+        id: column.id,
+        short: meta?.sizing === "short",
+        content: content[column.id] ?? 160,
+        min: meta?.minWidth,
+        max: meta?.maxWidth,
+        givesWay: meta?.givesWay,
+      };
+    }),
     available,
     saved,
   );

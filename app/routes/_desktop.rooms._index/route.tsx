@@ -157,7 +157,6 @@ export default function RoomsList({ loaderData, actionData }: Route.ComponentPro
   const t = useT();
   const [selected, setSelected] = React.useState<string[]>([]);
   const { rooms, campuses, manage, filters, kinds, columnConfig, canConfigure } = loaderData;
-  // A status cell that spells out faults is text and shares the spare width.
   const namesFaults = rooms.some((room) => room.shownState.worst || room.shownState.openFaults);
   const columns = React.useMemo(
     () =>
