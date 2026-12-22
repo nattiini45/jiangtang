@@ -2,8 +2,11 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db } from "~/lib/db.server";
 import { getJobQueue, startJobQueue, stopJobQueue } from "~/lib/jobs.server";
 import { openSecret } from "~/lib/settings.server";
+import { t } from "~/i18n";
 import {
+  countAccessRequests,
   decideAccessRequest,
+  isAccessRequestConfirmed,
   listAccessRequests,
   pruneAccessRequests,
   requestAccess,
@@ -266,6 +269,52 @@ describe("request access", () => {
     await expect(requestAccess({ name: "Flood", email }, fixed())).rejects.toMatchObject({
       formErrors: [expect.any(String)],
     });
+  });
+
+  it("remembers a used confirmation link without reopening it, and only for its holder", async () => {
+    await saveSignupPolicy(actor, {
+      mode: "request",
+      domains: [domain],
+      defaultRole: "MEMBER",
+      neverAdmin: true,
+    });
+    const email = address("twice");
+    await requestAccess({ name: "Twice Probe", email }, request());
+    const token = await mailedToken(email);
+    expect(await isAccessRequestConfirmed(token)).toBe(false);
+    await verifyAccessRequest(token);
+    expect(await isAccessRequestConfirmed(token)).toBe(true);
+    await expect(verifyAccessRequest(token)).rejects.toThrow();
+    expect(await isAccessRequestConfirmed("0".repeat(48))).toBe(false);
+    expect(await isAccessRequestConfirmed(email)).toBe(false);
+
+    const row = await db.accessRequest.findFirstOrThrow({ where: { email } });
+    await decideAccessRequest(row.id, "decline", { id: adminId, ...actor }, request());
+    expect(await isAccessRequestConfirmed(token)).toBe(true);
+  });
+
+  it("reads the queue a page at a time in a stable order", async () => {
+    const before = await countAccessRequests();
+    const verifiedAt = new Date("2001-01-01T00:00:00Z");
+    await db.accessRequest.createMany({
+      data: ["c", "a", "b"].map((id) => ({
+        id: `page-${run}-${id}`,
+        email: address(`page-${id}`),
+        name: "Paged",
+        expiresAt: verifiedAt,
+        verifiedAt,
+      })),
+    });
+    expect(await countAccessRequests()).toBe(before + 3);
+    const first = await listAccessRequests({ offset: 0, limit: 2 });
+    const second = await listAccessRequests({ offset: 2, limit: 1 });
+    expect([...first, ...second].map((row) => row.id)).toEqual(
+      ["a", "b", "c"].map((id) => `page-${run}-${id}`),
+    );
+  });
+
+  it("writes the German confirmation mail in correct German", () => {
+    expect(t("de", "signup.mail.verifyText", { link: "" })).toContain("einen Admin erreicht");
   });
 
   it("prunes unconfirmed requests at expiry and decided ones after 90 days", async () => {

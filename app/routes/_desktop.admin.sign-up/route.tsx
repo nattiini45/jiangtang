@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { data, Form, Link, useNavigation } from "react-router";
 import { Button } from "@ui-sdk/react/button";
 import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/react/radio";
@@ -10,7 +10,11 @@ import { buttonVariants } from "~/components/ui/button";
 import { fieldClassName } from "~/components/ui/input";
 import { RouteErrorBoundary } from "~/components/route-error-boundary";
 import { accountMailReady } from "~/domains/auth/account-mail.server";
-import { decideAccessRequest, listAccessRequests } from "~/domains/auth/access-requests.server";
+import {
+  countAccessRequests,
+  decideAccessRequest,
+  listAccessRequests,
+} from "~/domains/auth/access-requests.server";
 import { accessDecisionSchema } from "~/domains/auth/access-requests.schema";
 import { getSignupPolicy, saveSignupPolicy } from "~/domains/auth/signup-policy.server";
 import { requireRole } from "~/lib/auth.server";
@@ -22,6 +26,7 @@ import { metaLocale } from "~/i18n/meta";
 import { useLocale, useT } from "~/i18n/use-t";
 
 const noStore = { headers: { "Cache-Control": "no-store" } };
+const PAGE_SIZE = 50;
 const policyForm = z.object({
   mode: z.enum(["invite", "request"]).optional(),
   domains: z.string().max(5000).default(""),
@@ -33,12 +38,20 @@ const choice =
 
 export async function loader({ request }: Route.LoaderArgs) {
   await requireRole(request, "ADMIN");
-  const [policy, mailReady, requests] = await Promise.all([
+  const [policy, mailReady, total] = await Promise.all([
     getSignupPolicy(),
     accountMailReady(),
-    listAccessRequests(),
+    countAccessRequests(),
   ]);
-  return data({ policy, mailReady, requests }, noStore);
+  // A page past the end, e.g. after its last request was decided, shows the last one.
+  const asked = Number(new URL(request.url).searchParams.get("page"));
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const page = Number.isInteger(asked) ? Math.min(Math.max(asked, 1), pages) : 1;
+  const requests = await listAccessRequests({
+    offset: (page - 1) * PAGE_SIZE,
+    limit: PAGE_SIZE,
+  });
+  return data({ policy, mailReady, requests, total, page }, noStore);
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -57,7 +70,7 @@ export async function action({ request }: Route.ActionArgs) {
         actor,
         request,
       );
-      return data({ decided: result }, noStore);
+      return data({ decided: { ...result, id: parsed.data.id } }, noStore);
     }
     const parsed = await safeParseForm(request, policyForm);
     if (!parsed.success) return data({ fieldErrors: parsed.fieldErrors }, { status: 422 });
@@ -88,13 +101,55 @@ export default function SignUpAdmin({ loaderData, actionData }: Route.ComponentP
   const locale = useLocale();
   const navigation = useNavigation();
   const busy = navigation.state !== "idle";
-  const { policy, mailReady, requests } = loaderData;
+  const { policy, mailReady, requests, total, page } = loaderData;
   const [neverAdmin, setNeverAdmin] = useState(policy.neverAdmin);
   const [role, setRole] = useState<string | null>(policy.defaultRole);
   const fieldErrors = actionData && "fieldErrors" in actionData ? actionData.fieldErrors : {};
   const formErrors = actionData && "formErrors" in actionData ? actionData.formErrors : [];
   const error = (name: string) =>
     (fieldErrors as Record<string, string[] | undefined>)?.[name]?.[0];
+  const decided = actionData && "decided" in actionData && !busy ? actionData.decided : null;
+  const heading = useRef<HTMLHeadingElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const submitted = useRef<{ index: number; page: number } | null>(null);
+  const paged = useRef(false);
+  const [submittedName, setSubmittedName] = useState("");
+
+  // The decided row is gone, and with it the focused button. Its successor now has its index.
+  // actionData arrives before the revalidated queue does, so wait until navigation is idle.
+  useEffect(() => {
+    const from = submitted.current;
+    if (!from || busy) return;
+    submitted.current = null;
+    const rows = list.current?.children;
+    const index = rows ? (page < from.page ? rows.length - 1 : from.index) : 0;
+    const next = rows?.[Math.min(index, rows.length - 1)] as HTMLElement | undefined;
+    (next ?? heading.current)?.focus();
+  }, [busy, actionData, page]);
+
+  useEffect(() => {
+    if (!paged.current) return;
+    paged.current = false;
+    heading.current?.focus();
+  }, [page]);
+
+  const pageButton = (to: number, label: string) => {
+    const className = buttonVariants({ variant: "secondary", size: "sm" });
+    return to < 1 || (to - 1) * PAGE_SIZE >= total ? (
+      <Button type="button" disabled className={className}>
+        {label}
+      </Button>
+    ) : (
+      <Link
+        to={`?page=${to}`}
+        preventScrollReset
+        onClick={() => (paged.current = true)}
+        className={className}
+      >
+        {label}
+      </Link>
+    );
+  };
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -220,37 +275,63 @@ export default function SignUpAdmin({ loaderData, actionData }: Route.ComponentP
         aria-labelledby="signup-queue"
         className="bg-card shadow-surface-2 max-w-3xl rounded-lg p-4"
       >
-        <h2 id="signup-queue" className="type-subtitle mb-3 flex items-center gap-2">
+        <h2
+          id="signup-queue"
+          ref={heading}
+          tabIndex={-1}
+          className="type-subtitle mb-3 flex items-center gap-2"
+        >
           {t("signup.queue.title")}
-          <span className="bg-muted nums rounded px-1.5 text-sm">{requests.length}</span>
+          <span className="bg-muted nums rounded px-1.5 text-sm">{total}</span>
         </h2>
         {formErrors?.length ? (
           <p role="alert" className="text-destructive mb-2 text-sm">
             {formErrors[0]}
           </p>
         ) : null}
-        {actionData && "decided" in actionData ? (
-          <p role="status" className="mb-2 text-sm">
-            {t(
-              actionData.decided.decision === "declined"
-                ? "signup.queue.declined"
-                : actionData.decided.mailed
-                  ? "signup.queue.approved"
-                  : "signup.queue.approvedNoMail",
-            )}
-          </p>
-        ) : null}
+        {/* Always rendered: a live region that appears together with its text often stays silent. */}
+        <p role="status" className={decided ? "mb-2 text-sm" : "sr-only"}>
+          {decided ? (
+            <span key={decided.id}>
+              {submittedName ? (
+                <span className="sr-only">
+                  {t("signup.queue.resultFor", { name: submittedName })}{" "}
+                </span>
+              ) : null}
+              {t(
+                decided.decision === "declined"
+                  ? "signup.queue.declined"
+                  : decided.mailed
+                    ? "signup.queue.approved"
+                    : "signup.queue.approvedNoMail",
+              )}
+            </span>
+          ) : null}
+        </p>
         {requests.length === 0 ? (
           <p className="text-muted-foreground text-sm">{t("signup.queue.empty")}</p>
         ) : (
-          <ul className="divide-y">
-            {requests.map((row) => (
-              <li key={row.id} className="flex flex-wrap items-center gap-3 py-2">
+          <ul ref={list} className="divide-y">
+            {requests.map((row, index) => (
+              <li
+                key={row.id}
+                tabIndex={-1}
+                aria-labelledby={`request-${row.id}-name request-${row.id}-meta`}
+                className="flex flex-wrap items-center gap-3 py-2"
+              >
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium" title={row.name}>
+                  <p
+                    id={`request-${row.id}-name`}
+                    className="truncate text-sm font-medium"
+                    title={row.name}
+                  >
                     {row.name}
                   </p>
-                  <p className="text-muted-foreground truncate text-sm" title={row.email}>
+                  <p
+                    id={`request-${row.id}-meta`}
+                    className="text-muted-foreground truncate text-sm"
+                    title={row.email}
+                  >
                     {t("signup.queue.meta", {
                       email: row.email,
                       date: formatDateTime(locale, row.verifiedAt!),
@@ -258,7 +339,14 @@ export default function SignUpAdmin({ loaderData, actionData }: Route.ComponentP
                   </p>
                   {row.note ? <p className="line-clamp-2 text-sm break-words">{row.note}</p> : null}
                 </div>
-                <Form method="post" className="flex gap-2">
+                <Form
+                  method="post"
+                  className="flex gap-2"
+                  onSubmit={() => {
+                    submitted.current = { index, page };
+                    setSubmittedName(row.name);
+                  }}
+                >
                   <input type="hidden" name="intent" value="decide" />
                   <input type="hidden" name="id" value={row.id} />
                   <Button
@@ -286,6 +374,19 @@ export default function SignUpAdmin({ loaderData, actionData }: Route.ComponentP
             ))}
           </ul>
         )}
+        {total > PAGE_SIZE ? (
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            {pageButton(page - 1, t("signup.queue.previous"))}
+            <p className="text-muted-foreground nums text-sm">
+              {t("signup.queue.range", {
+                from: (page - 1) * PAGE_SIZE + 1,
+                to: Math.min(page * PAGE_SIZE, total),
+                total,
+              })}
+            </p>
+            {pageButton(page + 1, t("signup.queue.next"))}
+          </div>
+        ) : null}
       </section>
     </div>
   );

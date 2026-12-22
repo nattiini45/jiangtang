@@ -10,12 +10,12 @@ export const signupDe = {
   "signup.err.initials":
     "Für diese Person waren keine freien Initialen zu finden. Lade sie bitte von Hand ein.",
   "signup.err.mailRequired":
-    "Zugang anfragen braucht funktionierende E-Mail, weil jede Adresse zuerst bestätigt wird.",
+    "„Zugang anfragen“ braucht einen funktionierenden E-Mail-Versand, weil jede Adresse zuerst bestätigt wird.",
   "signup.err.domainsRequired": "Trage mindestens eine erlaubte Domain ein.",
   "signup.err.neverAdmin": "Solange neue Konten nie Admins sind, ist die Standardrolle Mitglied.",
   "signup.mail.verifySubject": "Bestätige deine Zugangsanfrage",
   "signup.mail.verifyText":
-    "Bitte bestätige deine Adresse, damit deine Zugangsanfrage ein Admin erreicht:\n{link}\n\nDer Link gilt 24 Stunden. Wenn du keinen Zugang angefragt hast, ignoriere diese E-Mail.",
+    "Bitte bestätige deine Adresse, damit deine Zugangsanfrage einen Admin erreicht:\n{link}\n\nDer Link gilt 24 Stunden. Wenn du keinen Zugang angefragt hast, ignoriere diese E-Mail.",
   "signup.err.domainsInvalid":
     "Mindestens eine Domain ist ungültig. Trage Domains wie beispiel.de ein, eine pro Zeile.",
   "signup.admin.meta": "Registrierung und Anmeldung · Jiangtang",
@@ -28,7 +28,7 @@ export const signupDe = {
   "signup.mode.request.help":
     "Personen mit erlaubter Adresse können ein Konto anfragen. Ein Admin gibt jede Anfrage frei.",
   "signup.admin.noMail":
-    "Zugang anfragen braucht funktionierende E-Mail, weil jede Adresse zuerst bestätigt wird. Richte E-Mail ein und sende einen Test.",
+    "„Zugang anfragen“ braucht einen funktionierenden E-Mail-Versand, weil jede Adresse zuerst bestätigt wird. Richte E-Mail ein und sende einen Test.",
   "signup.admin.noMailLink": "Zu den E-Mail-Einstellungen",
   "signup.admin.domains": "Erlaubte E-Mail-Domains",
   "signup.admin.domainsHelp": "Eine pro Zeile. Subdomains brauchen eine eigene Zeile.",
@@ -36,7 +36,7 @@ export const signupDe = {
   "signup.admin.roleLocked": "Mitglied, solange neue Konten nie Admins sind.",
   "signup.admin.neverAdmin": "Neue Konten sind nie Admins",
   "signup.admin.neverAdminHelp":
-    "Einladungen und Freigaben vergeben keine Admin-Rolle; befördere Personen danach.",
+    "Einladungen und Freigaben vergeben keine Admin-Rolle; ernenne Personen erst danach zu Admins.",
   "signup.admin.save": "Speichern",
   "signup.admin.saved": "Gespeichert.",
   "signup.queue.title": "Wartet auf Freigabe",
@@ -48,8 +48,12 @@ export const signupDe = {
   "signup.queue.declineLabel": "Anfrage von {name} ablehnen",
   "signup.queue.approved": "Freigegeben. Die Person bekommt eine Einladung per E-Mail.",
   "signup.queue.approvedNoMail":
-    "Freigegeben, aber die Einladung ließ sich nicht senden. Sende sie unter Einladungen erneut.",
+    "Freigegeben, aber die Einladung ließ sich nicht senden. Erneuere den Link unter Einladungen und gib ihn weiter.",
   "signup.queue.declined": "Abgelehnt.",
+  "signup.queue.resultFor": "Anfrage von {name}:",
+  "signup.queue.previous": "Vorherige Anfragen",
+  "signup.queue.next": "Weitere Anfragen",
+  "signup.queue.range": "{from}–{to} von {total}",
   "signup.request.meta": "Zugang anfragen · Jiangtang",
   "signup.request.title": "Zugang anfragen",
   "signup.request.link": "Noch kein Konto? Zugang anfragen",
@@ -60,7 +64,7 @@ export const signupDe = {
     "Nur Adressen bei {domains}. Wir senden dir einen Link zur Bestätigung; danach gibt ein Admin die Anfrage frei.",
   "signup.request.submit": "Anfrage senden",
   "signup.request.sent":
-    "Danke. Wenn die Adresse eine Anfrage stellen kann, ist ein Bestätigungslink unterwegs. Er gilt 24 Stunden.",
+    "Danke. Wenn du mit dieser Adresse Zugang anfragen kannst, ist ein Bestätigungslink unterwegs. Er gilt 24 Stunden.",
   "signup.request.back": "Zurück zur Anmeldung",
   "signup.verify.meta": "Zugangsanfrage bestätigen · Jiangtang",
   "signup.verify.title": "Zugangsanfrage bestätigen",
@@ -68,4 +72,6 @@ export const signupDe = {
   "signup.verify.submit": "Adresse bestätigen",
   "signup.verify.done":
     "Bestätigt. Sobald ein Admin die Anfrage freigibt, bekommst du eine Einladung per E-Mail.",
+  "signup.verify.used":
+    "Diese Adresse ist schon bestätigt. Du musst hier nichts mehr tun: Ein Admin prüft deine Anfrage; wird sie freigegeben, bekommst du eine Einladung per E-Mail.",
 };
