@@ -1,15 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  Link,
-  useBlocker,
-  useFetcher,
-  useNavigate,
-  useRouteLoaderData,
-  type Location,
-} from "react-router";
+import { Link, useFetcher, useRouteLoaderData } from "react-router";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react/collapsible";
 import { FunctionStateDialog } from "./function-state-dialog";
-import { focusFromReport, ReportForm, type ReportBusy } from "./report-form";
+import { focusFromReport, ReportForm } from "./report-form";
 import { DeviceStateBadge, SeverityBadge, ToneBadge } from "./fault-badges";
 import { faultImpact, type Severity } from "~/domains/functions/hall-faults";
 import type { RoomDashboardData } from "~/domains/rooms/rooms.dashboard.server";
@@ -51,36 +44,19 @@ export function RoomFunctions({
   const [open, setOpen] = useState<string | null>(null);
   const [saved, setSaved] = useState<{ functionId: string } | null>(null);
   // Switching panels unmounts the open form, and with it a save or its missing photos.
-  const [busy, setBusy] = useState<ReportBusy>(null);
-  // A click elsewhere while saving waits for the outcome, so a failure is not lost.
-  // The target is kept here because a live update can reset the blocker meanwhile.
-  const waiting = useRef<Location | null>(null);
-  const blocker = useBlocker(({ nextLocation }) => {
-    if (busy !== "saving") return false;
-    waiting.current = nextLocation;
-    return true;
-  });
-  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
   const triggers = useRef<Record<string, HTMLButtonElement | null>>({});
 
   useEffect(() => {
     if (saved) focusFromReport(triggers.current[saved.functionId]);
   }, [saved]);
 
-  useEffect(() => {
-    const next = waiting.current;
-    if (busy === "saving" || !next) return;
-    waiting.current = null;
-    if (blocker.state === "blocked") blocker.reset();
-    if (open === null) void navigate(next, { state: next.state });
-  }, [blocker, busy, navigate, open]);
-
   const toggle = (key: string) => (next: boolean) => {
     setSaved(null);
     setOpen(next ? key : null);
   };
   const onSaved = (functionId: string) => {
-    setBusy(null);
+    setBusy(false);
     setOpen(null);
     setSaved({ functionId });
   };
@@ -181,7 +157,7 @@ export function RoomFunctions({
           ))}
         </ul>
       ) : null}
-      <Collapsible open={open === TOP} onOpenChange={toggle(TOP)} disabled={busy !== null}>
+      <Collapsible open={open === TOP} onOpenChange={toggle(TOP)} disabled={busy}>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 id="room-functions-title" className="text-base font-semibold">
             {t("functions.title")}
@@ -274,7 +250,7 @@ export function RoomFunctions({
                 key={row.functionId}
                 open={open === row.functionId}
                 onOpenChange={toggle(row.functionId)}
-                disabled={busy !== null}
+                disabled={busy}
                 render={
                   <tbody
                     id={`function-${row.functionId}`}

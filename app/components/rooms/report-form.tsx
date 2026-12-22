@@ -19,9 +19,6 @@ import { useT } from "~/i18n/use-t";
 const CHOICE =
   "has-checked:bg-selected bg-card flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm shadow-[inset_0_0_0_1px_var(--input)]";
 
-/** A save in flight, or a saved fault still waiting for its photos. */
-export type ReportBusy = "saving" | "held" | null;
-
 /** Moves the focus, unless the user has moved it out of the report themselves. */
 export function focusFromReport(target: HTMLElement | null | undefined) {
   const active = document.activeElement;
@@ -45,7 +42,7 @@ export function ReportForm({
   preselected?: string;
   onCancel: () => void;
   onSaved: (functionId: string) => void;
-  onBusy: (busy: ReportBusy) => void;
+  onBusy: (busy: boolean) => void;
 }) {
   const t = useT();
   const revalidator = useRevalidator();
@@ -95,7 +92,7 @@ export function ReportForm({
   };
 
   const upload = async (id: string) => {
-    onBusy("saving");
+    onBusy(true);
     setUploading(true);
     setSignedOut(false);
     setAttempted(photos.length);
@@ -104,8 +101,7 @@ export function ReportForm({
     );
     setUploading(false);
     setPhotos(failed);
-    if (failed.length) return onBusy("held");
-    finish();
+    if (!failed.length) finish();
   };
 
   if (savedId)
@@ -146,9 +142,9 @@ export function ReportForm({
       onSubmit={async (event) => {
         event.preventDefault();
         if (offline) return;
-        onBusy("saving");
+        onBusy(true);
         const result = await submit(event.currentTarget, { queue: false, freshOnEdit: true });
-        if (result?.state !== "sent" || !result.id) return onBusy(null);
+        if (result?.state !== "sent" || !result.id) return onBusy(false);
         if (!photos.length) return finish();
         setSavedId(result.id);
         void upload(result.id);
@@ -157,7 +153,7 @@ export function ReportForm({
       <input type="hidden" name="roomId" value={roomId} />
       <input type="hidden" name="channel" value="DESKTOP" />
       {preselected ? <input type="hidden" name="functionId" value={preselected} /> : null}
-      <div className="flex min-w-0 flex-col gap-4">
+      <fieldset disabled={state === "sending"} className="flex min-w-0 flex-col gap-4">
         {preselected ? null : (
           <fieldset className="min-w-0">
             <legend className="mb-2 text-sm font-semibold">{t("functions.choose")}</legend>
@@ -214,8 +210,8 @@ export function ReportForm({
             ))}
           </Select>
         </Label>
-      </div>
-      <div className="flex min-w-0 flex-col gap-4">
+      </fieldset>
+      <fieldset disabled={state === "sending"} className="flex min-w-0 flex-col gap-4">
         <Label className="flex flex-col gap-1.5">
           <span>{t("functions.note")}</span>
           <Textarea name="description" rows={3} />
@@ -225,7 +221,7 @@ export function ReportForm({
           onCapture={(file) => setPhotos((current) => [...current, file])}
           existingCount={0}
         />
-      </div>
+      </fieldset>
       <UnsentFaultNotice offline={offline} state={state} className="text-sm lg:col-span-2" />
       {error ? (
         <p role="alert" className="text-destructive text-sm lg:col-span-2">

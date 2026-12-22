@@ -369,33 +369,24 @@ test("a session ending before the photo arrives keeps the photo and says to sign
   await expect.poll(async () => (await tickets(room.id))[0].attachments.length).toBe(1);
 });
 
-for (const arrives of [true, false]) {
-  test(`leaving while a report is saving ${arrives ? "waits for it" : "stays when the photo fails"}`, async ({
-    page,
-    baseURL,
-  }) => {
-    const { room } = await draft(page, baseURL!, "desktop", `leaving ${arrives}`);
-    const release = await hold(page, "/m/tickets/new");
-    if (!arrives)
-      await page.route(
-        (url) => url.pathname.startsWith("/attachments/upload"),
-        (route) => route.abort(),
-      );
-    await attach(page);
-    await sendAndAwait(page, "/m/tickets/new");
-    await page.locator('a[href="/inventory"]').first().click();
-    await page.waitForTimeout(800);
-    await expect(page).toHaveURL(new RegExp(`/rooms/${room.slug}$`));
-    release();
-    if (arrives) {
-      await expect(page).toHaveURL(/\/inventory$/);
-      expect((await tickets(room.id))[0].attachments).toHaveLength(1);
-    } else {
-      await expect(photoFailed(page)).toBeVisible();
-      await expect(page).toHaveURL(new RegExp(`/rooms/${room.slug}$`));
-    }
-  });
-}
+test("nothing can be changed while the report is being sent", async ({ page, baseURL }) => {
+  await draft(page, baseURL!, "desktop", "locked fields");
+  const release = await hold(page, "/m/tickets/new", "abort");
+  await sendAndAwait(page, "/m/tickets/new");
+  const form = page.getByRole("form");
+  const fields = [
+    noteField(page),
+    page.getByRole("radio", { name: t("de", "functions.state.DOWN"), exact: true }),
+    form.getByRole("combobox"),
+    form.getByRole("button", { name: t("de", "mobile.photo.choose"), exact: true }),
+    form.locator('input[type="file"]'),
+  ];
+  for (const field of fields) await expect(field).toBeDisabled();
+  release();
+  await expect(offline(page)).toBeVisible();
+  for (const field of fields) await expect(field).toBeEnabled();
+  await expect(noteField(page)).toHaveValue("Synthetic first note");
+});
 
 test("a half-written report does not travel to another hall", async ({ page, baseURL }) => {
   const second = await hall("second of two");
