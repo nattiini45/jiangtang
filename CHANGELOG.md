@@ -7,6 +7,50 @@ pull requests into the version's section, grouped under Added, Changed, Fixed or
 Removed as appropriate. Every release section includes an **Upgrade notes** block
 with any operator action, or an explicit statement that none is required.
 
+## [0.4.0] - 2026-12-22
+
+### Added
+
+- **Accounts:** Admins can let people ask for an account. Under **Administration → Sign-up and sign-in** they choose invite only (the default) or request access, list the allowed e-mail domains, pick the role an approved account starts with, and can stop new invitations and approvals from granting the admin role. Request access can be chosen once e-mail delivery is enabled and a test message has been accepted.
+- **Accounts:** While new accounts are never admins, accepting an admin invitation issued before the switch was turned on creates a member account, and re-issuing one turns it into a member invitation.
+- **Accounts:** With request access on, the sign-in page links to a short form. The person confirms their address with an e-mailed link that lasts 24 hours, and the form answers the same whether or not the address already has an account.
+- **Accounts:** Confirmed requests wait in a queue, 50 to a page, where an admin approves or declines them; approving sends an ordinary invitation. Admins hear about each confirmed request in the app and, unless they switch it off under **My account → Email notifications**, by e-mail. Each step is recorded in the audit history.
+
+### Changed
+
+- **Invitations:** An address can hold only one open invitation. Inviting it again while one is pending or expired is refused: re-issue the existing one from the invitation list, or revoke a pending one first. Accepting an invitation revokes any other open invitation for the same address.
+- **Invitations:** Invitations that were never accepted are deleted 90 days after they expired or were revoked.
+- **Operations:** The bundled PostgreSQL image moves from pgvector 0.8.7 to 1.0.0. The new version scans vector indexes iteratively by default, so a filtered semantic search can return more matches than before.
+- **Operations:** Dependencies moved to newer releases, among them React Router 7.18.8, `better-auth` 1.7.31, `pg-boss` 12.43.0, `nodemailer` 10.6.7, `@sentry/node` 11.28.0, `sharp` 0.35.6, `lucide-react` 1.94.0, `recharts` 3.11.3, the MCP server SDK 2.6.0 and Motion 15.0.3, with the build and test toolchain to match.
+- **Operations:** CI now scans the built image and fails `main` when it carries a critical vulnerability that has a fix. Nothing an operator runs changes.
+
+### Fixed
+
+- **Security:** React Router 7.18.2, which 0.3.0 ships, has six published advisories, three of them rated high, including an unauthenticated denial of service during server rendering. This release ships 7.18.8. Whether Jiangtang could be attacked through them was not assessed, so upgrading is recommended.
+- **Security:** Four indirect dependencies (`effect`, `mysql2`, `minimatch` and `semver`) moved past published advisories. None of the affected code was seen to receive input from a user of the application.
+- **Search:** Indexing the same new record twice at once no longer fails with a unique constraint error (`reindex failed` in the log), also when two instances share a database.
+- **Accessibility:** The accessible name of the notification link in the header now includes the unread number shown on it.
+
+### Upgrade notes
+
+- Back up the database and uploads first, as always. The normal update then runs one new migration before the app starts. It only adds: the `AccessRequest` table and the value `ACCESS_REQUESTED` for notification types. It changes no existing row, so 0.3.0 runs against the upgraded schema as long as nothing has stored that value.
+- **Going back to 0.3.0 without restoring a backup needs one manual step.** 0.3.0 cannot read `ACCESS_REQUESTED`. This release stores it once a request has been confirmed, and also when an admin switches off the "New access requests" e-mail, even while sign-up stays invite only. After the first, 0.3.0 answers the notification pages of every admin who was told about the request with a server error; after the second, that admin cannot sign in at all. Stop the app (`docker compose stop app`), run this against the database (with your own user and database names if you changed them), then start 0.3.0. It touches only rows that hold that value, so run it before any such downgrade:
+
+  ```sh
+  docker compose exec -T postgres psql -U jiangtang -d jiangtang <<'SQL'
+  DELETE FROM "Notification" WHERE type = 'ACCESS_REQUESTED';
+  UPDATE "User" SET "notificationEmailOptOuts" = array_remove("notificationEmailOptOuts", 'ACCESS_REQUESTED')
+    WHERE 'ACCESS_REQUESTED' = ANY("notificationEmailOptOuts");
+  SQL
+  ```
+
+- Sign-up stays invite only until an admin changes it. Request access needs working e-mail (a saved and enabled SMTP connection, an accepted test message and `BETTER_AUTH_URL` set to the public origin) and at least one allowed domain. The form is offered only while that holds, so changing the SMTP settings closes it until a new test message is accepted.
+- With "New accounts are never admins" switched on, an admin invitation that is still open is listed as admin until it is re-issued or accepted, and then becomes a member one. Accounts that already exist keep their role, and the first-admin bootstrap is not affected.
+- The database image is built from this repository, so rebuild it to get pgvector 1.0.0. From a checkout, `docker compose up -d --build` does that. With a released app image, check out this version and run `docker compose build postgres && docker compose up -d`. No manual SQL is needed. `docs/DEPLOY.md` covers the optional `ALTER EXTENSION` step and how to go back. An externally managed PostgreSQL does not have to move to pgvector 1.0.0 for this release.
+- `pg-boss` upgrades its own `pgboss` schema, from version 48 to 49, the first time the app starts. No manual step is needed, and 0.3.0 keeps working against the upgraded queue.
+- The retention job runs when the app starts and daily after that. Its first run deletes invitations that were never accepted and that expired or were revoked more than 90 days ago.
+- No new environment variable, and the MCP tools are unchanged.
+
 ## [0.3.0] - 2026-11-30
 
 ### Added
