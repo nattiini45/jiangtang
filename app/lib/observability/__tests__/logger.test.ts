@@ -162,6 +162,17 @@ describe("request-log URL redaction", () => {
     expect(redactTokenSegments(`/reset-password/${token}.data`)).toBe("/reset-password/:token");
   });
 
+  it("replaces the access request confirmation token segment, but not the request form", () => {
+    const token = "0123456789abcdef".repeat(3);
+    expect(redactTokenSegments(`/request-access/verify/${token}`)).toBe(
+      "/request-access/verify/:token",
+    );
+    expect(redactTokenSegments(`/request-access/verify/${token}.data`)).toBe(
+      "/request-access/verify/:token",
+    );
+    expect(redactTokenSegments("/request-access")).toBe("/request-access");
+  });
+
   it("redacts the token when the route prefix is upper or mixed case", () => {
     // React Router matches route paths case-insensitively, so these reach the same handlers.
     const upper = redactTokenSegments(`/CALENDAR/${FEED_TOKEN}/ics`);

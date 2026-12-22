@@ -168,7 +168,12 @@ export function AppShell({
                     ? `${t("shell.notifications")} — ${t("notifications.unread", { count: unreadNotifications })}`
                     : t("shell.notifications")
                 }
-                aria-label={t("shell.notifications")}
+                // The accessible name has to contain the number the badge shows.
+                aria-label={
+                  unreadNotifications > 0
+                    ? `${t("shell.notifications")} — ${t("notifications.unread", { count: unreadNotifications > 9 ? "9+" : unreadNotifications })}`
+                    : t("shell.notifications")
+                }
               >
                 <Link to="/notifications">
                   <Bell />

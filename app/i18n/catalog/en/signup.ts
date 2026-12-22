@@ -10,7 +10,7 @@ export const signupEn = {
   "signup.err.decided": "This request has already been decided.",
   "signup.err.initials": "No free initials were found for this person. Please invite them by hand.",
   "signup.err.mailRequired":
-    "Request access needs working email, because every address is confirmed first.",
+    "“Request access” needs working email, because every address is confirmed first.",
   "signup.err.domainsRequired": "Add at least one allowed domain.",
   "signup.err.neverAdmin": "While new accounts are never admins, the default role is Member.",
   "signup.mail.verifySubject": "Confirm your access request",
@@ -28,7 +28,7 @@ export const signupEn = {
   "signup.mode.request.help":
     "People with an allowed address can ask for an account. An admin approves each request.",
   "signup.admin.noMail":
-    "Request access needs working email, because every address is confirmed first. Set up email and send a test.",
+    "“Request access” needs working email, because every address is confirmed first. Set up email and send a test.",
   "signup.admin.noMailLink": "Go to email settings",
   "signup.admin.domains": "Allowed email domains",
   "signup.admin.domainsHelp": "One per line. Subdomains need their own line.",
@@ -48,8 +48,12 @@ export const signupEn = {
   "signup.queue.declineLabel": "Decline the request from {name}",
   "signup.queue.approved": "Approved. The person gets an invitation by email.",
   "signup.queue.approvedNoMail":
-    "Approved, but the invitation couldn't be sent. Re-issue it under Invitations.",
+    "Approved, but the invitation couldn't be sent. Re-issue the link under Invitations and pass it on.",
   "signup.queue.declined": "Declined.",
+  "signup.queue.resultFor": "Request from {name}:",
+  "signup.queue.previous": "Previous requests",
+  "signup.queue.next": "More requests",
+  "signup.queue.range": "{from}–{to} of {total}",
   "signup.request.meta": "Request access · Jiangtang",
   "signup.request.title": "Request access",
   "signup.request.link": "No account yet? Request access",
@@ -68,4 +72,6 @@ export const signupEn = {
   "signup.verify.submit": "Confirm address",
   "signup.verify.done":
     "Confirmed. Once an admin approves the request, you'll get an invitation by email.",
+  "signup.verify.used":
+    "This address is already confirmed. There's nothing more to do here: if your request is approved, you get an invitation by email.",
 } satisfies Record<keyof typeof signupDe, string>;
