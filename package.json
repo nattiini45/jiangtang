@@ -90,7 +90,7 @@
     "ical-generator": "^11.1.5",
     "lucide-react": "^1.94.0",
     "motion": "^15.0.3",
-    "nodemailer": "10.6.7",
+    "nodemailer": "11.1.0",
     "pg": "^8.23.1",
     "pg-boss": "12.43.0",
     "pino": "^9.0.0",
