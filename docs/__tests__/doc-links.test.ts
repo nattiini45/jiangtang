@@ -51,6 +51,7 @@ const CORPUS = [
   "docs/BACKUP.md",
   "docs/GDPR.md",
   "docs/conventions.md",
+  "docs/MAP.md",
 ] as const;
 
 /** Not Markdown: checked for presence and content, never parsed for links. */
@@ -64,6 +65,7 @@ const REQUIRED_README_LINKS = [
   "docs/BACKUP.md",
   "docs/GDPR.md",
   "docs/conventions.md",
+  "docs/MAP.md",
   "CONTRIBUTING.md",
   "SECURITY.md",
   "LICENSE",
@@ -465,6 +467,7 @@ describe("public documentation links", () => {
       "docs/BACKUP.md",
       "docs/GDPR.md",
       "docs/conventions.md",
+      "docs/MAP.md",
     ]);
     expect(LEGAL_FILES).toEqual(["LICENSE", "NOTICE"]);
     expect(REQUIRED_README_LINKS).toHaveLength(CORPUS.length - 1 + LEGAL_FILES.length);

@@ -4,7 +4,9 @@ Self-hosted workspace for an AV or facilities team: rooms and equipment, stock, 
 bookings, tickets, projects, tasks, notes and search, with an append-only audit history. The
 interface is available in English and German. Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 before changing the data model, the migrations or a server seam, and
-[docs/conventions.md](docs/conventions.md) for the code rules in detail.
+[docs/conventions.md](docs/conventions.md) for the code rules in detail. For where each
+behaviour lives see [docs/MAP.md](docs/MAP.md); [docs/CODE-INDEX.md](docs/CODE-INDEX.md) lists
+every route, domain, model and test.
 
 ## Stack (avoid betas except the pinned @ui-sdk/* packages)
 

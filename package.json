@@ -59,6 +59,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
     "db:seed": "prisma db seed",
+    "code-index": "tsx scripts/generate-code-index.ts",
     "eval:live": "tsx scripts/eval-live.ts",
     "admin:reset-password": "tsx scripts/admin-reset-password.ts",
     "admin:reset-2fa": "tsx scripts/admin-reset-2fa.ts"
