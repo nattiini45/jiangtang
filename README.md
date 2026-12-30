@@ -261,6 +261,7 @@ Additional checks: `pnpm typecheck`, `pnpm lint` and `bash scripts/guards.sh`.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — how the application is built: domain model, route
   trees, migrations and invariants, auth, storage, calendar, search, realtime and i18n.
 - [docs/conventions.md](docs/conventions.md) — the code conventions this repository follows.
+- [docs/MAP.md](docs/MAP.md) — where each behaviour lives: a task-oriented map of the codebase.
 - [AGENTS.md](AGENTS.md) — the guide for AI coding agents (also useful as a short contributor
   cheat sheet).
 - [CONTRIBUTING.md](CONTRIBUTING.md) — how to run the checks and propose changes.
