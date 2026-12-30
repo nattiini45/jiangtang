@@ -37,15 +37,18 @@ describe("code index", () => {
     expect(index.models).toContain("Room");
     expect(index.models).toContain("EventRoomBooking");
     expect(index.models).toContain("Task");
-    // A relation field literally named `model` must not be counted as a declaration.
-    expect(index.models.filter((m) => m === "model")).toEqual([]);
+    // Relation fields named `model` (of type EquipmentModel) must not be counted as
+    // declarations: EquipmentModel is declared exactly once, at schema.prisma:337.
+    expect(index.models.filter((m) => m === "EquipmentModel")).toHaveLength(1);
     expect(index.enums.length).toBeGreaterThan(0);
   });
 
   it("lists the cross-cutting, end-to-end and colocated tests", () => {
     expect(index.tests.suites).toContain("search-query.test.ts");
+    expect(index.tests.suites).toContain("routes/route-auth-guard.test.ts");
     expect(index.tests.e2e.length).toBeGreaterThan(0);
     expect(index.tests.colocated).toContain("app/domains/tasks/__tests__");
+    expect(index.tests.colocated).toContain("docs/__tests__");
   });
 
   it("renders deterministically", () => {

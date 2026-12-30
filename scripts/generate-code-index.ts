@@ -127,12 +127,26 @@ function collectColocatedTests(dir: string, root: string, out: string[]): void {
   }
 }
 
+/** Recursively collect `*.test.ts` paths under `dir`, relative to `base`. */
+function collectTestFiles(dir: string, base: string, out: string[]): void {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      collectTestFiles(full, base, out);
+    } else if (entry.isFile() && entry.name.endsWith(".test.ts")) {
+      out.push(relative(base, full).split(sep).join("/"));
+    }
+  }
+}
+
 function buildTests(root: string): CodeIndex["tests"] {
-  const suites = listNames(join(root, "test")).filter((f) => f.endsWith(".test.ts"));
+  const suites: string[] = [];
+  collectTestFiles(join(root, "test"), join(root, "test"), suites);
   const e2e = listNames(join(root, "e2e")).filter((f) => f.endsWith(".spec.ts"));
   const colocated: string[] = [];
   collectColocatedTests(join(root, "app"), root, colocated);
-  return { suites, e2e, colocated: colocated.sort() };
+  collectColocatedTests(join(root, "docs"), root, colocated);
+  return { suites: suites.sort(), e2e, colocated: colocated.sort() };
 }
 
 export function buildCodeIndex(root: string = REPO_ROOT): CodeIndex {

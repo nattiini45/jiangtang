@@ -114,19 +114,42 @@
 
 ## Tests
 
-### Cross-cutting suites (`test/`) (33)
+### Cross-cutting suites (`test/`) (81)
 
-`ask.test.ts`, `capacity.test.ts`, `chunk-indexes.test.ts`, `cross-folder-writes.test.ts`,
-`dashboard-queries.test.ts`, `db-extensions.test.ts`, `db-timezone.test.ts`,
-`e2e-safety.test.ts`, `migration-baseline.test.ts`, `notes-exit.test.ts`,
-`ops-backup-alerts.test.ts`, `ops-config.test.ts`, `p4-retention-characterization.test.ts`,
-`pat-lifecycle.test.ts`, `retrieval-eval.test.ts`, `schema-guard.test.ts`,
-`search-indexer.test.ts`, `search-query.test.ts`, `search-surface.test.ts`,
-`seed-integrity.test.ts`, `seed-locale.test.ts`, `storage-config.test.ts`,
-`tasks-exit.test.ts`, `test-db.test.ts`, `third-party-notices.test.ts`,
-`time-activity.test.ts`, `time-entries.test.ts`, `time-future-running.test.ts`,
-`time-permissions.test.ts`, `time-privacy.test.ts`, `work-transition-actions.test.ts`,
-`work-transitions.characterization.test.ts`, `workitem-view.test.ts`
+`ask.test.ts`, `capacity.test.ts`, `chunk-indexes.test.ts`, `code-index.test.ts`,
+`cross-folder-writes.test.ts`, `dashboard-queries.test.ts`, `db-extensions.test.ts`,
+`db-timezone.test.ts`, `e2e-safety.test.ts`, `migration-baseline.test.ts`,
+`notes-exit.test.ts`, `ops-backup-alerts.test.ts`, `ops-config.test.ts`,
+`p4-retention-characterization.test.ts`, `pat-lifecycle.test.ts`, `retrieval-eval.test.ts`,
+`routes/account-route.test.ts`, `routes/account-tokens-route.test.ts`,
+`routes/activity-route.test.ts`, `routes/admin-shell.test.ts`, `routes/board-route.test.ts`,
+`routes/calendar-redirects.test.ts`, `routes/dashboard-route.test.ts`,
+`routes/event-edit.test.ts`, `routes/event-reopen.test.ts`,
+`routes/events-calendar-routes.test.ts`, `routes/events-health-overrides.test.ts`,
+`routes/events-new-routes.test.ts`, `routes/export-workspace-route.test.ts`,
+`routes/healthz.test.ts`, `routes/inventory-stock-routes.test.ts`,
+`routes/invitations-route.test.ts`, `routes/invite-routes.test.ts`,
+`routes/list-columns-route.test.ts`, `routes/list-filter-parsing.test.ts`,
+`routes/location-realtime-actions.test.ts`, `routes/location-stock-routes.test.ts`,
+`routes/locations-routes.test.ts`, `routes/login-purge.test.ts`,
+`routes/login-throttle-route.test.ts`, `routes/mcp-client-configs.test.ts`,
+`routes/mobile-capture-owner.test.ts`, `routes/mobile-details.test.ts`,
+`routes/mobile-i18n.test.ts`, `routes/mobile-offline-route.test.ts`,
+`routes/mobile-quality.test.ts`, `routes/not-found.test.ts`, `routes/notes-routes.test.ts`,
+`routes/ops-i18n.test.ts`, `routes/password-reset-routes.test.ts`,
+`routes/projects-routes.test.ts`, `routes/route-auth-guard.test.ts`,
+`routes/route-resolution.test.ts`, `routes/shell-auth-i18n.test.ts`,
+`routes/signup-queue-route.test.ts`, `routes/structure-fields.test.ts`,
+`routes/tasks-routes.test.ts`, `routes/ticket-transition-actions.test.ts`,
+`routes/time-future-running-actions.test.ts`, `routes/view-auth-landing.test.ts`,
+`routes/view-switch.test.ts`, `routes/welcome-route.test.ts`,
+`routes/work-transition-actions.test.ts`, `schema-guard.test.ts`, `search-indexer.test.ts`,
+`search-query.test.ts`, `search-surface.test.ts`, `seed-integrity.test.ts`,
+`seed-locale.test.ts`, `storage-config.test.ts`, `tasks-exit.test.ts`, `test-db.test.ts`,
+`third-party-notices.test.ts`, `time-activity.test.ts`, `time-entries.test.ts`,
+`time-future-running.test.ts`, `time-permissions.test.ts`, `time-privacy.test.ts`,
+`work-transition-actions.test.ts`, `work-transitions.characterization.test.ts`,
+`workitem-view.test.ts`
 
 ### End-to-end specs (`e2e/`) (63)
 
@@ -150,7 +173,7 @@
 `ticket-transitions.spec.ts`, `two-factor.spec.ts`, `upload-button.spec.ts`,
 `work-transitions.spec.ts`
 
-### Colocated `__tests__` directories (54)
+### Colocated `__tests__` directories (55)
 
 `app/components/board/__tests__`, `app/components/command/__tests__`,
 `app/components/data-grid/__tests__`, `app/components/events/__tests__`,
@@ -175,5 +198,5 @@
 `app/lib/equipment-kinds/__tests__`, `app/lib/list-columns/__tests__`, `app/lib/mcp/__tests__`,
 `app/lib/observability/__tests__`, `app/lib/pwa/__tests__`, `app/lib/realtime/__tests__`,
 `app/lib/search/__tests__`, `app/lib/storage/__tests__`, `app/routes/api.search/__tests__`,
-`app/routes/calendar.$token.ics/__tests__`, `app/server/__tests__`
+`app/routes/calendar.$token.ics/__tests__`, `app/server/__tests__`, `docs/__tests__`
 
